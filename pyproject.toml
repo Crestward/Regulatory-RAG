@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "regrag"
+version = "0.1.0"
+description = "Regulatory-RAG assistant over the FCA Handbook, with a first-class eval suite."
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.26"]
+
+[project.optional-dependencies]
+llm = ["anthropic>=1.0"]
+local-embeddings = ["sentence-transformers>=3.0"]
+voyage = ["voyageai>=0.3"]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+regrag = "regrag.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "."]
+testpaths = ["tests"]

@@ -1,0 +1,14 @@
+# Core — the pipeline and evals run with just these.
+numpy>=1.26
+
+# LLM answer generation (optional at runtime: the pipeline falls back to an
+# extractive answerer when ANTHROPIC_API_KEY is unset, so the demo and the
+# eval harness run offline). Install to get real Claude-generated answers.
+anthropic>=1.0
+
+# Dev / tests
+pytest>=8.0
+
+# --- Optional embedding backends (not required for the default tfidf backend) ---
+# sentence-transformers>=3.0   # REGRAG_EMBEDDER=local  (dense, local, no API key)
+# voyageai>=0.3                # REGRAG_EMBEDDER=voyage (dense, API key required)

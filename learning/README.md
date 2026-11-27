@@ -1,0 +1,29 @@
+# Learning notes
+
+Plain-language walkthroughs of this project, one file per phase (phases are
+defined in `../tasks.md`). Each note has the same two-part shape:
+
+1. **In plain terms (with an analogy)** — what the phase accomplished, explained
+   as if to someone non-technical, using a running analogy.
+2. **In technical terms** — the same thing again, but naming the real concepts,
+   files, and trade-offs so you can connect the analogy back to the code.
+
+The goal is understanding, not reference: read a note top-to-bottom and you
+should be able to explain that phase to someone else.
+
+## The running analogy
+
+Across these notes the project is a **law firm's research desk**:
+
+- The **corpus** is the firm's library of regulation.
+- **Retrieval** is the clerk who runs to the shelves and pulls the few pages
+  most likely to answer a question.
+- **Generation** is the paralegal who reads those pages and writes a short,
+  cited answer — never making things up, always pointing to the page.
+- The **eval suite** is the senior partner who grades the clerk and the
+  paralegal *separately*, and keeps planted trick questions to catch sloppy work.
+
+## Index
+
+- [Phase 0 — Scaffold & working local RAG](phase-0-scaffold.md) ✅
+- _(a note is added here as each phase in `tasks.md` is completed)_

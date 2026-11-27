@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Secrets / local config
+.env
+*.local
+
+# Built artifacts (regenerate with scripts/build_index.py)
+index/
+*.npz
+
+# Eval run outputs (the committed results table lives in the README)
+evals/runs/
+.DS_Store
