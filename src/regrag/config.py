@@ -33,7 +33,7 @@ class Config:
     """
 
     # Corpus + index locations.
-    corpus_dir: Path = ROOT / "data" / "fca_handbook"
+    corpus_dir: Path = ROOT / "data" / "fsma2000"
     index_dir: Path = ROOT / "index"
 
     # Chunking.
@@ -50,7 +50,9 @@ class Config:
 
     @classmethod
     def from_env(cls) -> "Config":
+        corpus = os.environ.get("REGRAG_CORPUS_DIR")
         return cls(
+            corpus_dir=Path(corpus) if corpus else cls.corpus_dir,
             embedder=os.environ.get("REGRAG_EMBEDDER", cls.embedder),
             top_k=_env_int("REGRAG_TOP_K", cls.top_k),
             model=os.environ.get("ANTHROPIC_MODEL", cls.model),

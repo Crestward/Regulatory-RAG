@@ -16,7 +16,14 @@ from regrag.ingest import chunk_documents
 from regrag.retrieve import Retrieved, Retriever
 from regrag.store import VectorStore
 
-_CITE_RE = re.compile(r"\[([A-Z]{3,5}\s?[0-9][0-9A-Z.]*)\]")
+# A citation is any bracketed token that contains a digit (legal section refs
+# always do). We then canonicalise it against known section ids, so a cite that
+# matches nothing retrieved is correctly counted as ungrounded (hallucinated).
+_CITE_RE = re.compile(r"\[([^\]\n]{1,60})\]")
+
+
+def _norm(s: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", s.lower())
 
 
 @dataclass(frozen=True)
@@ -49,21 +56,29 @@ class RagPipeline:
     def answer(self, question: str, top_k: int | None = None) -> Answer:
         retrieved = self.retrieve(question, top_k)
         gen: Generation = self.generator.generate(question, retrieved)
-        citations = _CITE_RE.findall(gen.text)
-        # Normalise whitespace in citations (e.g. "PRIN2.1" -> "PRIN 2.1").
-        citations = [_normalise_cite(c) for c in citations]
+        known_ids = [c.section_id for c in self.store.chunks]
+        citations = _extract_citations(gen.text, known_ids)
         return Answer(
             question=question,
             text=gen.text,
             retrieved=retrieved,
             backend=gen.backend,
-            citations=list(dict.fromkeys(citations)),  # dedupe, keep order
+            citations=citations,
         )
 
 
-def _normalise_cite(cite: str) -> str:
-    m = re.match(r"([A-Z]{3,5})\s?(.*)", cite)
-    return f"{m.group(1)} {m.group(2)}".strip() if m else cite
+def _extract_citations(text: str, known_ids: list[str]) -> list[str]:
+    """Pull bracketed, digit-bearing citation tokens from the answer and map each
+    to a canonical known section id (exact normalised match). Tokens that match
+    no known id are kept verbatim so they count against groundedness."""
+    canon = {_norm(k): k for k in known_ids}
+    out: list[str] = []
+    for tok in _CITE_RE.findall(text):
+        tok = tok.strip()
+        if not any(ch.isdigit() for ch in tok):
+            continue
+        out.append(canon.get(_norm(tok), tok))
+    return list(dict.fromkeys(out))  # dedupe, keep order
 
 
 def load_pipeline(config: Config | None = None, *, use_disk: bool = False) -> RagPipeline:

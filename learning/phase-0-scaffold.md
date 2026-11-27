@@ -1,5 +1,11 @@
 # Phase 0 — Scaffold & working local RAG
 
+> **Note (after Phase 1):** Phase 0's synthetic corpus described below lived at
+> `data/fca_handbook/`. Phase 1 made the real FSMA 2000 corpus the default and
+> moved this synthetic sample to `tests/fixtures/fca_sample/`, where it now
+> serves as the offline test fixture. Paths below refer to that original
+> location; the concepts are unchanged.
+
 > What this phase did: built the whole research desk end-to-end — the library,
 > the clerk who fetches pages, the paralegal who writes cited answers, and the
 > senior partner who grades them — small enough to inspect, and able to run on

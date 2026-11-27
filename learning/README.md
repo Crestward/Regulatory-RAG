@@ -26,4 +26,5 @@ Across these notes the project is a **law firm's research desk**:
 ## Index
 
 - [Phase 0 — Scaffold & working local RAG](phase-0-scaffold.md) ✅
+- [Phase 1 — Version control & real corpus ingestion](phase-1-ingestion.md) ✅
 - _(a note is added here as each phase in `tasks.md` is completed)_

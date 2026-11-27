@@ -32,22 +32,31 @@ Legend: `[x]` done · `[ ]` todo · `[~]` in progress
 
 ---
 
-## Phase 1 — Version control & real corpus ingestion
+## Phase 1 — Version control & real corpus ingestion ✅ (complete, 2026-11-27)
 
-**Goal:** replace the synthetic placeholder with the real FCA Handbook so the
-eval numbers start meaning something.
+**Goal:** replace the synthetic placeholder with real, redistributable regulatory
+text so the eval numbers start meaning something.
 
-- [ ] `git init`, first commit, push to a public GitHub repo
-- [ ] Implement `regrag/fetch.py::fetch_handbook()` — crawl handbook.fca.org.uk
-  - [ ] Respect robots.txt + rate limits; polite crawl with caching
-  - [ ] One metadata-fenced `.md` per section, preserving exact section ids
-  - [ ] Capture `status` + `superseded_by` from the Handbook's change markers
-- [ ] Scope the corpus to a coherent slice first (e.g. PRIN, SYSC, COBS, CASS, SUP)
-- [ ] Re-run ingestion → index; confirm chunk counts and metadata integrity
-- [ ] Spot-check 10 sections against the live Handbook for fidelity
+**Decision:** the FCA Handbook turned out to be a JavaScript app over a private
+API (blocked in this environment) and copyright-encumbered for a public repo, so
+Phase 1 pivoted the corpus to **FSMA 2000 via legislation.gov.uk** — official,
+machine-readable CLML, Open Government Licence, and it preserves the
+superseded-source trap design (FSA → FCA). Same domain (UK financial regulation).
 
-**Exit criterion:** the index is built from real Handbook text; `regrag.cli`
-answers cite real section ids with working `source_url`s.
+- [x] `git init`, first commit (Phase 0 scaffold)
+- [ ] Push to a public GitHub repo _(pending: needs the user's GitHub account)_
+- [x] Implement real ingestion: `regrag/sources/legislation.py`
+  - [x] Polite crawl: generic (non-personal) User-Agent, on-disk cache, rate limit, retry/backoff
+  - [x] One metadata-fenced `.md` per section, preserving exact section ids
+  - [x] Capture `status` + `superseded_by` (repeal detection; as-enacted trap)
+- [x] Scope the corpus to a coherent slice (regulator identity + FSMA Part II)
+- [x] Re-run ingestion → index; confirmed 13 sections → 36 chunks, metadata clean
+- [x] Spot-check sections against legislation.gov.uk (s.19, s.1/s.1A, …)
+- [x] Rewrite gold/trap eval sets for FSMA; keep synthetic sample as test fixture
+
+**Exit criterion:** ✅ the index is built from real FSMA 2000 text; `regrag.cli`
+answers cite real section ids with working `source_url`s; the eval suite runs on
+the real corpus and surfaces genuine (non-saturated) retrieval gaps.
 
 ---
 

@@ -17,6 +17,9 @@ env/
 index/
 *.npz
 
+# Ingestion HTTP cache (regenerate with scripts/ingest_legislation.py)
+.cache/
+
 # Eval run outputs (the committed results table lives in the README)
 evals/runs/
 .DS_Store

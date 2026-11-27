@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 
 from regrag.config import Config
@@ -9,12 +11,16 @@ from regrag.pipeline import load_pipeline
 from regrag.embeddings import TfidfEmbedder
 from evals import metrics as metric
 
+# Tests run against the committed synthetic fixture (stable section ids),
+# independent of whichever real corpus is the default.
+FIXTURE = Path(__file__).resolve().parent / "fixtures" / "fca_sample"
+
 
 def _pipeline():
     # Force the offline extractive answerer regardless of local env.
     import os
     os.environ.pop("ANTHROPIC_API_KEY", None)
-    return load_pipeline(Config.from_env())
+    return load_pipeline(Config(corpus_dir=FIXTURE))
 
 
 def test_retrieval_finds_gold_section():

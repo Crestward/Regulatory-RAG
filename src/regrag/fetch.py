@@ -1,26 +1,24 @@
-"""Placeholder for real FCA Handbook ingestion.
+"""Corpus ingestion entry point.
 
-The scaffold ships a small synthetic corpus (data/fca_handbook/) so everything
-runs offline. To scale to the real Handbook, implement `fetch_handbook()` to
-crawl https://www.handbook.fca.org.uk/ and write one metadata-fenced markdown
-file per section in the same format the parser expects (see
-data/fca_handbook/README.md). Nothing else in the pipeline needs to change —
-corpus.py, ingest.py, the store, and the eval harness are all corpus-agnostic.
+Phase 1 implemented real ingestion from legislation.gov.uk (Open Government
+Licence, machine-readable CLML) rather than the FCA Handbook, which is a
+JavaScript app over a private API and is copyright-encumbered for redistribution
+in a public repo. See `regrag.sources.legislation` for the ingester and
+`scripts/ingest_legislation.py` for the runnable slice.
 
-Implementation notes for later:
-- The Handbook exposes stable per-section URLs; respect robots.txt and rate limits.
-- Capture `status` (in force vs. deleted/superseded) and `superseded_by` from the
-  Handbook's own change markers so the trap evals keep working on real data.
-- Preserve section ids exactly (e.g. "COBS 9A.2.1R") — they are the citation keys.
+This module is kept as the documented seam for adding further sources (e.g. a
+real FCA Handbook ingester for local-only use, or SEC EDGAR): implement a source
+under `regrag.sources` that writes the same metadata-fenced markdown the parser
+in `regrag.corpus` expects, and nothing else in the pipeline changes.
 """
 
 from __future__ import annotations
 
 from pathlib import Path
 
+from regrag.sources.legislation import FsmaIngester, SectionSpec
 
-def fetch_handbook(out_dir: Path) -> int:  # pragma: no cover - not implemented
-    raise NotImplementedError(
-        "Real Handbook ingestion is not implemented in the scaffold. "
-        "See this module's docstring for the contract to fill in."
-    )
+
+def ingest_fsma(out_dir: Path, cache_dir: Path, specs: list[SectionSpec]):
+    """Convenience wrapper around the legislation.gov.uk ingester."""
+    return FsmaIngester(out_dir=out_dir, cache_dir=cache_dir).ingest(specs)
