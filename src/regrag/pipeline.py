@@ -48,7 +48,7 @@ class RagPipeline:
         self.config = config
         self.store = store
         self.retriever = Retriever(store, config.top_k)
-        self.generator = build_generator(config.model, config.max_tokens)
+        self.generator = build_generator(config)
 
     def retrieve(self, question: str, top_k: int | None = None) -> list[Retrieved]:
         return self.retriever.retrieve(question, top_k)
@@ -81,6 +81,22 @@ def _extract_citations(text: str, known_ids: list[str]) -> list[str]:
     return list(dict.fromkeys(out))  # dedupe, keep order
 
 
+def embedder_for(config: Config):
+    """Construct the configured embedding backend, threading the OpenAI-compatible
+    endpoint settings and (env-sourced) key through for the `openai` backend."""
+    import os
+
+    from regrag.embeddings import build_embedder
+
+    key = os.environ.get("REGRAG_EMBED_API_KEY") or os.environ.get("OPENAI_API_KEY")
+    return build_embedder(
+        config.embedder,
+        base_url=config.embed_base_url,
+        model=config.embed_model,
+        api_key=key,
+    )
+
+
 def load_pipeline(config: Config | None = None, *, use_disk: bool = False) -> RagPipeline:
     """Build (or load) the index and return a ready pipeline.
 
@@ -90,11 +106,9 @@ def load_pipeline(config: Config | None = None, *, use_disk: bool = False) -> Ra
     """
     config = config or Config.from_env()
     if use_disk and VectorStore.exists(config.index_dir):
-        store = VectorStore.load(config.index_dir)
+        store = VectorStore.load(config.index_dir, embedder=embedder_for(config))
     else:
-        from regrag.embeddings import build_embedder
-
         docs = load_documents(config.corpus_dir)
         chunks = chunk_documents(docs, config.chunk_size, config.chunk_overlap)
-        store = VectorStore.build(chunks, build_embedder(config.embedder))
+        store = VectorStore.build(chunks, embedder_for(config))
     return RagPipeline(config, store)

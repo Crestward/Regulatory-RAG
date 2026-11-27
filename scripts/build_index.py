@@ -16,8 +16,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from regrag.config import Config
 from regrag.corpus import load_documents
-from regrag.embeddings import build_embedder
 from regrag.ingest import chunk_documents
+from regrag.pipeline import embedder_for
 from regrag.store import VectorStore
 
 
@@ -25,7 +25,7 @@ def main() -> int:
     config = Config.from_env()
     docs = load_documents(config.corpus_dir)
     chunks = chunk_documents(docs, config.chunk_size, config.chunk_overlap)
-    store = VectorStore.build(chunks, build_embedder(config.embedder))
+    store = VectorStore.build(chunks, embedder_for(config))
     store.save(config.index_dir)
     print(f"Indexed {len(docs)} sections -> {len(chunks)} chunks "
           f"({config.embedder}) into {config.index_dir}")

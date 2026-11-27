@@ -2,8 +2,8 @@
 
 Two backends behind one `generate()` call:
 
-- `ClaudeGenerator` — grounded generation via the Anthropic SDK. Used when
-  ANTHROPIC_API_KEY is set.
+- `LLMGenerator` — grounded generation over any BYO LLM provider (OpenAI-compatible
+  local/cloud endpoint or the native Anthropic SDK; see `regrag.llm`).
 - `ExtractiveGenerator` — a no-LLM fallback that stitches the top retrieved
   passages into a cited answer. Keeps the demo and the eval harness runnable
   offline, and acts as the retrieval-only baseline in ablations.
@@ -15,7 +15,6 @@ marked superseded. The superseded handling is what the trap evals check.
 
 from __future__ import annotations
 
-import os
 from dataclasses import dataclass
 
 from regrag.retrieve import Retrieved
@@ -94,38 +93,57 @@ class ExtractiveGenerator:
         return Generation(answer, self.backend)
 
 
-class ClaudeGenerator:
-    backend = "claude"
+def _grounded_user_prompt(question: str, retrieved: list[Retrieved]) -> str:
+    return (
+        f"Question: {question}\n\n"
+        f"Sources:\n{_format_sources(retrieved)}\n\n"
+        "Answer the question using only these sources, with inline [section_id] "
+        "citations (cite the full section_id exactly as shown)."
+    )
 
-    def __init__(self, model: str, max_tokens: int) -> None:
-        import anthropic  # imported lazily so the dep stays optional
 
-        self._client = anthropic.Anthropic()
-        self._model = model
+class LLMGenerator:
+    """Grounded generation over any BYO LLM provider.
+
+    Provider-agnostic: it owns the shared system prompt and source formatting
+    (citations + superseded-source rules) and delegates the actual completion to
+    an `llm.LLMProvider`. If the provider errors at call time, it degrades to an
+    extractive answer rather than failing the request.
+    """
+
+    def __init__(self, provider, max_tokens: int, temperature: float) -> None:
+        self._provider = provider
         self._max_tokens = max_tokens
+        self._temperature = temperature
+        self.backend = provider.name
 
     def generate(self, question: str, retrieved: list[Retrieved]) -> Generation:
-        user = (
-            f"Question: {question}\n\n"
-            f"Sources:\n{_format_sources(retrieved)}\n\n"
-            "Answer the question using only these sources, with inline [section_id] "
-            "citations."
-        )
-        resp = self._client.messages.create(
-            model=self._model,
-            max_tokens=self._max_tokens,
-            system=SYSTEM_PROMPT,
-            messages=[{"role": "user", "content": user}],
-        )
-        text = "".join(b.text for b in resp.content if b.type == "text").strip()
-        return Generation(text, self.backend)
+        from regrag.llm import ProviderError
 
-
-def build_generator(model: str, max_tokens: int):
-    """Pick the generator from the environment: Claude if a key is set, else extractive."""
-    if os.environ.get("ANTHROPIC_API_KEY"):
+        user = _grounded_user_prompt(question, retrieved)
         try:
-            return ClaudeGenerator(model, max_tokens)
-        except Exception:  # pragma: no cover - fall back if SDK/import fails
+            text = self._provider.complete(
+                SYSTEM_PROMPT, user, self._max_tokens, self._temperature
+            )
+            return Generation(text, self.backend)
+        except ProviderError as exc:  # pragma: no cover - network/runtime path
+            fallback = ExtractiveGenerator().generate(question, retrieved)
+            note = f"[{self.backend} unavailable: {exc}] "
+            return Generation(note + fallback.text, "extractive(fallback)")
+
+
+def build_generator(config):
+    """Pick a generator from config: a BYO LLM provider if one resolves, else the
+    offline extractive fallback. A misconfigured *explicit* provider surfaces its
+    error; in 'auto' mode we quietly fall back."""
+    from regrag.llm import ProviderError, build_provider
+
+    try:
+        provider = build_provider(config)
+    except ProviderError:
+        if config.llm_provider == "auto":
             return ExtractiveGenerator()
-    return ExtractiveGenerator()
+        raise
+    if provider is None:
+        return ExtractiveGenerator()
+    return LLMGenerator(provider, config.max_tokens, config.temperature)

@@ -50,8 +50,11 @@ def main(argv: list[str] | None = None) -> int:
     config = Config.from_env()
     pipeline = load_pipeline(config, use_disk=args.disk)
 
-    if not config.has_api_key:
-        print("[info] ANTHROPIC_API_KEY not set — using the offline extractive answerer.",
+    print(f"[info] LLM backend: {pipeline.generator.backend}  |  embeddings: {config.embedder}",
+          file=sys.stderr)
+    if pipeline.generator.backend == "extractive":
+        print("[info] No LLM configured — using the offline extractive answerer. "
+              "Set REGRAG_LLM_BASE_URL (local/OpenAI-compatible) or ANTHROPIC_API_KEY.",
               file=sys.stderr)
 
     if args.question:

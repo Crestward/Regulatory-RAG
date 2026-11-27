@@ -24,6 +24,16 @@ def _env_int(name: str, default: int) -> int:
         return default
 
 
+def _env_float(name: str, default: float) -> float:
+    raw = os.environ.get(name)
+    if raw is None or raw.strip() == "":
+        return default
+    try:
+        return float(raw)
+    except ValueError:
+        return default
+
+
 @dataclass(frozen=True)
 class Config:
     """Immutable run configuration.
@@ -40,23 +50,49 @@ class Config:
     chunk_size: int = 900          # target characters per chunk
     chunk_overlap: int = 150       # characters of overlap between chunks
 
-    # Retrieval.
-    embedder: str = "tfidf"        # tfidf | local | voyage
+    # Retrieval (embeddings backend).
+    embedder: str = "tfidf"        # tfidf | local | voyage | openai
+    embed_base_url: str = ""       # OpenAI-compatible embeddings endpoint (…/v1)
+    embed_model: str = ""          # embeddings model name (for openai backend)
     top_k: int = 5
 
-    # Generation.
-    model: str = "claude-opus-5-5"
+    # Generation (LLM provider). provider: auto | anthropic | openai | extractive.
+    # "auto": base_url set -> openai-compatible; else ANTHROPIC_API_KEY -> anthropic;
+    # else the offline extractive fallback.
+    llm_provider: str = "auto"
+    llm_base_url: str = ""          # OpenAI-compatible chat endpoint (…/v1)
+    model: str = "claude-opus-5-5"  # LLM model name (any provider)
+    temperature: float = 0.0
     max_tokens: int = 1024
 
     @classmethod
     def from_env(cls) -> "Config":
         corpus = os.environ.get("REGRAG_CORPUS_DIR")
+        # Model name: explicit REGRAG_LLM_MODEL wins, then ANTHROPIC_MODEL, then default.
+        model = os.environ.get("REGRAG_LLM_MODEL") or os.environ.get(
+            "ANTHROPIC_MODEL", cls.model
+        )
         return cls(
             corpus_dir=Path(corpus) if corpus else cls.corpus_dir,
             embedder=os.environ.get("REGRAG_EMBEDDER", cls.embedder),
+            embed_base_url=os.environ.get("REGRAG_EMBED_BASE_URL", cls.embed_base_url),
+            embed_model=os.environ.get("REGRAG_EMBED_MODEL", cls.embed_model),
             top_k=_env_int("REGRAG_TOP_K", cls.top_k),
-            model=os.environ.get("ANTHROPIC_MODEL", cls.model),
+            llm_provider=os.environ.get("REGRAG_LLM_PROVIDER", cls.llm_provider),
+            llm_base_url=os.environ.get("REGRAG_LLM_BASE_URL", cls.llm_base_url),
+            model=model,
+            temperature=_env_float("REGRAG_LLM_TEMPERATURE", cls.temperature),
         )
+
+    def resolved_provider(self) -> str:
+        """Resolve 'auto' to a concrete provider from the environment/config."""
+        if self.llm_provider != "auto":
+            return self.llm_provider
+        if self.llm_base_url:
+            return "openai"
+        if os.environ.get("ANTHROPIC_API_KEY"):
+            return "anthropic"
+        return "extractive"
 
     @property
     def has_api_key(self) -> bool:

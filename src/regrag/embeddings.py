@@ -145,11 +145,57 @@ class VoyageEmbedder:
         return _l2_normalise(np.asarray(result.embeddings, dtype=np.float32))
 
 
-def build_embedder(name: str) -> Embedder:
+class OpenAICompatibleEmbedder:
+    """Dense embeddings via any OpenAI-compatible `/v1/embeddings` endpoint.
+
+    Covers OpenAI and local runtimes that expose the same API (Ollama, LM Studio,
+    vLLM) — the embeddings counterpart of the BYO LLM provider. Raw HTTP, no extra
+    dependency. Base URL / model / key come from config; the key is optional for
+    local servers."""
+
+    name = "openai"
+
+    def __init__(self, base_url: str, model: str, api_key: str | None):
+        if not base_url or not model:
+            raise ValueError(
+                "openai embeddings need REGRAG_EMBED_BASE_URL and REGRAG_EMBED_MODEL "
+                "(e.g. http://localhost:11434/v1 and nomic-embed-text)."
+            )
+        self._base_url = base_url.rstrip("/")
+        self._model = model
+        self._api_key = api_key
+        self.dim = 0  # set after first encode
+
+    def fit(self, corpus: list[str]) -> None:
+        return None
+
+    def encode(self, texts: list[str]) -> np.ndarray:  # pragma: no cover - network
+        import json
+        import urllib.request
+
+        url = f"{self._base_url}/embeddings"
+        headers = {"Content-Type": "application/json"}
+        if self._api_key:
+            headers["Authorization"] = f"Bearer {self._api_key}"
+        payload = {"model": self._model, "input": texts}
+        req = urllib.request.Request(
+            url, data=json.dumps(payload).encode("utf-8"), headers=headers, method="POST"
+        )
+        with urllib.request.urlopen(req, timeout=120) as resp:
+            data = json.load(resp)
+        vecs = [row["embedding"] for row in data["data"]]
+        arr = np.asarray(vecs, dtype=np.float32)
+        self.dim = arr.shape[1]
+        return _l2_normalise(arr)
+
+
+def build_embedder(name: str, *, base_url: str = "", model: str = "", api_key: str | None = None) -> Embedder:
     if name == "tfidf":
         return TfidfEmbedder()
     if name == "local":
         return SentenceTransformerEmbedder()
     if name == "voyage":
         return VoyageEmbedder()
-    raise ValueError(f"Unknown embedder {name!r}; expected tfidf | local | voyage.")
+    if name == "openai":
+        return OpenAICompatibleEmbedder(base_url, model, api_key)
+    raise ValueError(f"Unknown embedder {name!r}; expected tfidf | local | voyage | openai.")

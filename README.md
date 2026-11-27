@@ -1,19 +1,21 @@
-# regrag — a regulatory-RAG assistant over UK financial legislation
+# regrag — a clone-and-run, bring-your-own-model RAG pipeline
 
-A retrieval-augmented question-answering assistant for UK financial regulation,
-built **evals-first**: retrieval quality and answer quality are measured
-separately, every number carries a bootstrap confidence interval, and the whole
-suite runs offline so results are reproducible without an API key.
+A retrieval-augmented question-answering pipeline you **clone and run on your own
+machine**, plugging in **your own model** — a local LLM (Ollama / LM Studio /
+vLLM) *or* a cloud API (any OpenAI-compatible endpoint, or Anthropic) — and
+**your own corpus**. It's built **evals-first**: retrieval quality and answer
+quality are measured separately, every number carries a bootstrap confidence
+interval, and the whole thing runs **offline with no API key** out of the box.
 
-The corpus is **real, official, redistributable regulatory text** —
-the Financial Services and Markets Act 2000 (FSMA 2000), ingested from
+The shipped example corpus is **real, official, redistributable regulatory
+text** — the Financial Services and Markets Act 2000 (FSMA 2000), ingested from
 [legislation.gov.uk](https://www.legislation.gov.uk/ukpga/2000/8) under the Open
-Government Licence.
+Government Licence — but you can point it at any folder of documents.
 
-> **Status:** local scaffold + real corpus. The pipeline, the custom eval
-> harness, real ingestion, and the CLI run end-to-end today. A live deployment,
-> CI eval-gating, and an observability dashboard are the next milestones (see
-> [Roadmap](#roadmap)).
+> **Status:** runs end-to-end locally — pipeline, BYO-model provider layer
+> (local / OpenAI-compatible / Anthropic), real ingestion, custom eval harness,
+> and CLI. Clone-and-run UX polish, richer eval sets, and optional hosting are
+> the next milestones (see [Roadmap](#roadmap)).
 
 ---
 
@@ -122,6 +124,49 @@ don't need to run ingestion to try it.
 
 ---
 
+## Bring your own model
+
+The LLM is selected by config and auto-detected: set an OpenAI-compatible base
+URL → that endpoint; else an Anthropic key → Anthropic; else the offline
+extractive fallback. Force it with `REGRAG_LLM_PROVIDER`. Copy `.env.example`
+to `.env`, or export the vars.
+
+**A) Local model via Ollama (fully offline, no key):**
+
+```bash
+ollama serve && ollama pull llama3.1
+export REGRAG_LLM_BASE_URL=http://localhost:11434/v1
+export REGRAG_LLM_MODEL=llama3.1
+python -m regrag.cli "What is the general prohibition under FSMA 2000?"
+```
+
+**B) Any OpenAI-compatible endpoint (OpenAI, vLLM, OpenRouter, LM Studio):**
+
+```bash
+export REGRAG_LLM_BASE_URL=https://api.openai.com/v1
+export REGRAG_LLM_MODEL=gpt-4o-mini
+export REGRAG_LLM_API_KEY=sk-...        # or OPENAI_API_KEY
+```
+
+**C) Anthropic (native SDK):**
+
+```bash
+export ANTHROPIC_API_KEY=sk-ant-...
+export REGRAG_LLM_MODEL=claude-opus-5-5
+```
+
+**Embeddings are BYO too** (`REGRAG_EMBEDDER`): `tfidf` (default, no deps),
+`local` (sentence-transformers), `openai` (any `/v1/embeddings` endpoint —
+OpenAI or Ollama, via `REGRAG_EMBED_BASE_URL` / `REGRAG_EMBED_MODEL`), or
+`voyage`. The CLI prints the resolved backend on startup.
+
+| | local, keyless | cloud API |
+|---|---|---|
+| **LLM** | Ollama / LM Studio / vLLM (OpenAI-compatible) | OpenAI-compatible, Anthropic |
+| **Embeddings** | `tfidf`, `local` (sentence-transformers), Ollama | OpenAI, Voyage |
+
+---
+
 ## Architecture
 
 ```
@@ -141,7 +186,8 @@ question ─▶ retrieve ─▶ (chunks + scores) ─▶ generate ─▶ cited a
 | `regrag.embeddings` | Pluggable embedder: `tfidf` (default, pure-numpy), `local` (sentence-transformers), `voyage`. |
 | `regrag.store`      | Hand-rolled cosine vector store with deterministic save/load. |
 | `regrag.retrieve`   | Typed retrieval results (rerank/hybrid slot in here). |
-| `regrag.generate`   | Grounded generation via Claude, with an offline extractive fallback. |
+| `regrag.llm`        | BYO LLM providers: OpenAI-compatible HTTP + native Anthropic SDK. |
+| `regrag.generate`   | Shared grounded prompt over any provider; offline extractive fallback. |
 | `regrag.pipeline`   | End-to-end wiring + corpus-agnostic citation extraction (`load_pipeline()`). |
 | `evals/`            | The eval suite: datasets, metrics, harness, runner. |
 
@@ -185,19 +231,19 @@ directory of metadata-fenced markdown works.
 
 ## Roadmap
 
-Phases 0–1 are done (scaffold + real corpus). Next, toward *a live URL with a
-real eval suite*:
+Done: scaffold ✅, real corpus ingestion ✅, BYO-model provider layer ✅. Next:
 
-1. ~~Real ingestion~~ ✅ (legislation.gov.uk, FSMA 2000).
-2. **Expand & harden eval sets** — grow gold/trap sets until scores are
-   non-saturated and informative.
+1. **BYO corpus & clone-and-run UX** — generic document ingestion, one config
+   file, example configs, friendly CLI.
+2. **Expand & harden eval sets** — grow gold/trap/abstention sets until scores
+   are non-saturated and informative.
 3. **Retrieval quality** — dense/hybrid/rerank; beat the tfidf baseline on the
    held-out slice (the ablation already shows the gap).
-4. **Answer quality & LLM-judge** — correctness beyond keyword overlap.
-5. **Serving** — API + minimal UI, containerised.
-6. **CI eval-gating** — fail the build on a regression below committed thresholds.
-7. **Live deployment** — custom-domain URL.
-8. **Observability** — traces, cost, latency, groundedness on a live dashboard.
+4. **Model comparison & LLM-judge** — sweep your models through the evals and get
+   a side-by-side table; correctness beyond keyword overlap.
+5. **Packaging & docs** — trivial clone-and-run adoption.
+6. *Optional:* local serving (API + UI), CI eval-gating, hosted demo +
+   observability (the portfolio "live URL" signal).
 
 Full phase breakdown in `tasks.md`; plain-language walkthroughs in `learning/`.
 

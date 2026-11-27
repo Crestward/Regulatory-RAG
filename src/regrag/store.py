@@ -70,12 +70,15 @@ class VectorStore:
         )
 
     @classmethod
-    def load(cls, index_dir: Path) -> "VectorStore":
+    def load(cls, index_dir: Path, embedder: Embedder | None = None) -> "VectorStore":
         meta = json.loads((index_dir / _META_FILE).read_text(encoding="utf-8"))
         chunk_dicts = json.loads((index_dir / _CHUNKS_FILE).read_text(encoding="utf-8"))
         chunks = [Chunk(**d) for d in chunk_dicts]
         matrix = np.load(index_dir / _MATRIX_FILE)["matrix"]
-        embedder = build_embedder(meta["embedder"])
+        # A caller (e.g. load_pipeline) may pass a config-built embedder; otherwise
+        # reconstruct by name (works for backends that need no extra settings).
+        if embedder is None:
+            embedder = build_embedder(meta["embedder"])
         embedder.fit([c.text for c in chunks])  # reproduce the query-time vectoriser
         return cls(chunks, matrix, embedder)
 
