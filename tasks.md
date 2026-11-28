@@ -141,17 +141,26 @@ the winner beats tfidf on the held-out test slice. 29 tests pass.
 
 ---
 
-## Phase 6 — Model comparison & answer quality (the BYO payoff)
+## Phase 6 — Model comparison & answer quality (the BYO payoff) ✅ (complete, 2026-11-28)
 
 **Goal:** let a user run *their* models through the evals and get a comparison.
 
-- [ ] Eval runner sweeps across a list of configured models → comparison table
-- [ ] Optional LLM-judge for answer correctness (any provider), validated vs a human subset
-- [ ] Groundedness-via-judge; report cost/latency per model where available
-- [ ] "Which model should I use?" writeup from a real sweep (local vs cloud)
+- [x] `scripts/compare_models.py` sweeps a models list → side-by-side table with CIs
+  (cites_gold, keyword_recall, groundedness, latency)
+- [x] `TransformersProvider` (local HF models, no server/key) so real models run offline
+- [x] LLM-judge (`evals/judge.py`) for correctness, any provider; `--judge` column
+- [x] Judge trust-check: `scripts/validate_judge.py` vs hand-labelled subset
+  (`evals/judge_labels.jsonl`) → agreement
+- [x] Per-model **latency** reported; `REGRAG_MAX_TOKENS` + `REGRAG_JUDGE_*` config
+- [x] "Which model?" finding written up (README) from a real 3-answerer sweep
 
-**Exit criterion:** `regrag` can score ≥2 models on the same corpus and print a
-side-by-side table with CIs.
+**Result:** real sweep (extractive vs SmolLM2-360M vs 135M): tiny models score
+highest on keyword_recall (0.71) yet **0.0** grounding/citation (they ignore the
+cite format) — the eval catches what keyword overlap misses. Weak judge (360M)
+agreement 0.50 → don't trust it.
+
+**Exit criterion:** ✅ ≥2 models scored on the same corpus, side-by-side table
+with CIs. 34 tests pass.
 
 ---
 

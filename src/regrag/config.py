@@ -113,6 +113,7 @@ class Config:
             llm_base_url=os.environ.get("REGRAG_LLM_BASE_URL", cls.llm_base_url),
             model=model,
             temperature=_env_float("REGRAG_LLM_TEMPERATURE", cls.temperature),
+            max_tokens=_env_int("REGRAG_MAX_TOKENS", cls.max_tokens),
         )
 
     def resolved_provider(self) -> str:

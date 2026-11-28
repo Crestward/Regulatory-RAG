@@ -118,6 +118,44 @@ class AnthropicProvider:
         return "".join(b.text for b in resp.content if b.type == "text").strip()
 
 
+# --- Local Hugging Face model (no server, no key) -----------------------
+
+class TransformersProvider:
+    """Run a local Hugging Face instruct model via `transformers` — no server or
+    API key needed. Heavier than an OpenAI-compatible call, but lets a fully
+    offline machine still bring a real LLM (e.g. HuggingFaceTB/SmolLM2-360M-Instruct)."""
+
+    _CACHE: dict = {}
+
+    def __init__(self, model: str):
+        try:
+            from transformers import pipeline
+        except ImportError as exc:  # pragma: no cover - optional dep
+            raise ProviderError(
+                "The transformers provider needs: pip install 'regrag[local-llm]'"
+            ) from exc
+        if model not in self._CACHE:
+            self._CACHE[model] = pipeline("text-generation", model=model, device=-1)
+        self._pipe = self._CACHE[model]
+        self.model = model
+        self.name = f"transformers:{model}"
+
+    def complete(self, system: str, user: str, max_tokens: int, temperature: float) -> str:
+        messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
+        out = self._pipe(
+            messages,
+            max_new_tokens=max_tokens,
+            do_sample=temperature > 0,
+            temperature=temperature if temperature > 0 else None,
+            return_full_text=False,
+        )
+        gen = out[0]["generated_text"]
+        # transformers returns either a string or the chat list depending on version.
+        if isinstance(gen, list):
+            return gen[-1]["content"].strip()
+        return str(gen).strip()
+
+
 # --- factory ------------------------------------------------------------
 
 def build_provider(config) -> LLMProvider | None:
@@ -134,6 +172,8 @@ def build_provider(config) -> LLMProvider | None:
         return OpenAICompatibleProvider(config.llm_base_url, config.model, key)
     if provider == "anthropic":
         return AnthropicProvider(config.model)
+    if provider == "transformers":
+        return TransformersProvider(config.model)
     raise ProviderError(
-        f"Unknown LLM provider {provider!r}; expected auto|anthropic|openai|extractive."
+        f"Unknown LLM provider {provider!r}; expected auto|anthropic|openai|transformers|extractive."
     )

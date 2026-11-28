@@ -1,0 +1,12 @@
+{"id": "g01", "label": "correct", "note": "extractive baseline: cites s.1A with FCA definition"}
+{"id": "g02", "label": "correct", "note": "cites s.2A with PRA/Bank of England"}
+{"id": "g04", "label": "correct", "note": "cites s.1C consumer protection objective"}
+{"id": "g05", "label": "correct", "note": "cites s.1D integrity objective"}
+{"id": "g06", "label": "correct", "note": "cites s.1E competition objective"}
+{"id": "g09", "label": "correct", "note": "cites s.2B PRA general objective"}
+{"id": "g17", "label": "incorrect", "note": "retrieval missed s.22; answer cites wrong section"}
+{"id": "g18", "label": "incorrect", "note": "retrieval missed s.23 (criminal penalties lexical gap)"}
+{"id": "g19", "label": "incorrect", "note": "retrieval missed s.23"}
+{"id": "g27", "label": "incorrect", "note": "retrieval missed s.19 for this phrasing"}
+{"id": "g29", "label": "incorrect", "note": "retrieval missed s.25"}
+{"id": "g33", "label": "incorrect", "note": "retrieval missed s.26 for this phrasing"}

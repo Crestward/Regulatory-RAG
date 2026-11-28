@@ -215,6 +215,42 @@ you can add a `---` front-matter block (`section_id`, `status`, `superseded_by`,
 
 ---
 
+## Compare your models (the BYO payoff)
+
+Run several models through the same eval and get a side-by-side table — the
+point of a BYO pipeline is seeing which model is actually good *on your data*.
+
+```bash
+# Objective metrics need no keys; --judge adds an LLM-graded correctness column.
+python scripts/compare_models.py --models evals/models.example.json
+python scripts/compare_models.py --judge          # set REGRAG_JUDGE_* for a fixed judge
+```
+
+Example run (3 answerers, n=15, this repo's corpus; local models via
+`transformers`, CPU):
+
+| model | cites_gold | keyword_recall | groundedness | latency_s |
+|-------|-----------|----------------|--------------|-----------|
+| extractive (no LLM) | **1.000** | 0.489 | **1.000** | 0.00 |
+| SmolLM2-360M (local) | 0.000 | 0.600 | 0.000 | 4.55 |
+| SmolLM2-135M (local) | 0.000 | **0.711** | 0.000 | 4.49 |
+
+> **Why evals matter, in one table.** Ranked by `keyword_recall` alone, the
+> *smallest* model "wins" (0.711) — but it scores **zero** on grounding and gold
+> citation: it writes fluent prose and ignores the `[section_id]` citation
+> instruction entirely. The extractive baseline cites perfectly but has thinner
+> coverage. A capable model (a larger local model, or a cloud one via
+> `ANTHROPIC_API_KEY` / an OpenAI-compatible endpoint) is expected to do both —
+> plug yours in and see.
+
+**LLM judge + trust check.** `evals/judge.py` grades correctness with a model;
+because judges are themselves fallible, `scripts/validate_judge.py` measures
+agreement against a hand-labelled subset (`evals/judge_labels.jsonl`). With a
+tiny judge (SmolLM2-360M) agreement was **0.50 (n=12)** — i.e. a coin flip, so
+*don't trust a weak judge*; use a stronger one (`REGRAG_JUDGE_MODEL`).
+
+---
+
 ## Architecture
 
 ```
@@ -281,18 +317,12 @@ directory of metadata-fenced markdown works.
 
 ## Roadmap
 
-Done: scaffold ✅, real corpus ingestion ✅, BYO-model provider layer ✅. Next:
+Done: scaffold ✅, real corpus ingestion ✅, BYO-model provider layer ✅, BYO
+corpus & clone-and-run UX ✅, expanded eval sets ✅, retrieval quality
+(BM25/hybrid/rerank) ✅, model comparison & LLM-judge ✅. Next:
 
-1. **BYO corpus & clone-and-run UX** — generic document ingestion, one config
-   file, example configs, friendly CLI.
-2. **Expand & harden eval sets** — grow gold/trap/abstention sets until scores
-   are non-saturated and informative.
-3. **Retrieval quality** — dense/hybrid/rerank; beat the tfidf baseline on the
-   held-out slice (the ablation already shows the gap).
-4. **Model comparison & LLM-judge** — sweep your models through the evals and get
-   a side-by-side table; correctness beyond keyword overlap.
-5. **Packaging & docs** — trivial clone-and-run adoption.
-6. *Optional:* local serving (API + UI), CI eval-gating, hosted demo +
+1. **Packaging & docs** — trivial clone-and-run adoption, demo, writeup.
+2. *Optional:* local serving (API + UI), CI eval-gating, hosted demo +
    observability (the portfolio "live URL" signal).
 
 Full phase breakdown in `tasks.md`; plain-language walkthroughs in `learning/`.

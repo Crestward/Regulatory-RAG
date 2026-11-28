@@ -77,9 +77,13 @@ def evaluate_retrieval(pipeline: RagPipeline, dataset: list[dict], k: int) -> li
 # --- answers ------------------------------------------------------------
 
 def evaluate_answers(pipeline: RagPipeline, dataset: list[dict], k: int) -> list[dict]:
+    import time
+
     results = []
     for item in dataset:
+        t0 = time.perf_counter()
         ans = pipeline.answer(item["question"], top_k=k)
+        latency = time.perf_counter() - t0
         rids = ans.retrieved_section_ids
         gold = item["gold_section_ids"]
         results.append(
@@ -90,9 +94,11 @@ def evaluate_answers(pipeline: RagPipeline, dataset: list[dict], k: int) -> list
                 "keyword_recall": metric.keyword_recall(ans.text, item.get("must_include", [])),
                 # Over-abstention guard: on answerable questions this should be ~0.
                 "false_abstention": 1.0 if _is_abstention(ans.text) else 0.0,
+                "latency_s": latency,
                 "backend": ans.backend,
                 "area": item.get("area", ""),
                 "split": item.get("split", ""),
+                "answer": ans.text,
                 "citations": ans.citations,
             }
         )
