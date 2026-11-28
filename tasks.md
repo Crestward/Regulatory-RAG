@@ -164,18 +164,22 @@ with CIs. 34 tests pass.
 
 ---
 
-## Phase 7 — Packaging, docs & portfolio polish
+## Phase 7 — Packaging, docs & portfolio polish ✅ (complete, 2026-11-28)
 
 **Goal:** make the repo trivial to adopt and legible to a hiring manager.
 
-- [ ] `pip install` / `pipx` clean install; pinned deps; optional extras per backend
-- [ ] README: architecture diagram, backend matrix, quickstarts, demo GIF
-- [ ] `learning/` notes kept current per phase
-- [ ] Short writeup: the evals-first + BYO-model design and the trap-case idea
-- [ ] CONTRIBUTING + licence; clarify corpus licence (OGL) vs code licence
+- [x] Clean install verified (`pip install -e .`); `python -m regrag` entry point
+  (`__main__.py`) as the PATH-independent form; optional extras per backend; `Makefile`
+- [x] README: demo transcript, architecture diagram, backend matrix, quickstarts,
+  project layout, results scorecard (GIF/asciinema left as a nice-to-have)
+- [x] `learning/` notes current (one per phase 0–7)
+- [x] Design writeup (`docs/DESIGN.md`): evals-first + BYO + the trap-case idea
+- [x] `CONTRIBUTING.md`; `LICENSE` (MIT code, OGL corpus) with the split spelled out
+- [x] Polished the extractive snippet (skip mid-sentence overlap fragments)
 
-**Exit criterion:** a stranger can clone, run with their own model, and understand
-the project in minutes.
+**Exit criterion:** ✅ a stranger can clone, `pip install -e .`, run `python -m
+regrag ask …` with no key, swap in their model via `.env`, and understand the
+project from the README + `docs/DESIGN.md` in minutes. 34 tests pass.
 
 ---
 

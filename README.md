@@ -14,8 +14,24 @@ Government Licence — but you can point it at any folder of documents.
 
 > **Status:** runs end-to-end locally — pipeline, BYO-model provider layer
 > (local / OpenAI-compatible / Anthropic), real ingestion, custom eval harness,
-> and CLI. Clone-and-run UX polish, richer eval sets, and optional hosting are
-> the next milestones (see [Roadmap](#roadmap)).
+> model-comparison + LLM-judge, and CLI. Packaging polish and optional hosting
+> are the remaining milestones (see [Roadmap](#roadmap)).
+
+```text
+$ python -m regrag ask "Is the Financial Services Authority the current regulator under FSMA 2000?"
+
+The body corporate previously known as the Financial Services Authority is
+renamed as the Financial Conduct Authority. [FSMA 2000 s.1A]
+
+Note: FSMA 2000 s.1 (as enacted) is superseded by FSMA 2000 s.1A and should not
+be relied on for in-scope business.
+------------------------------------------------------------
+backend: extractive   citations: FSMA 2000 s.1A
+```
+
+That "superseded" note is the point: in regulation, answering from an out-of-date
+rule is worse than not answering (see the [trap evals](#results)). The offline
+extractive answerer runs with no key; plug in a model for fluent prose.
 
 ---
 
@@ -113,8 +129,9 @@ REGRAG_CORPUS_DIR=./my-docs regrag ask "..."
 regrag info                            # show resolved backends + corpus stats
 ```
 
-`regrag` is the installed entry point; `python -m regrag.cli …` is equivalent
-without installing.
+`regrag` is the installed console script. If it isn't on your `PATH`, the
+PATH-independent equivalent is **`python -m regrag …`** (works anywhere the
+package is importable). `make help` lists one-command shortcuts.
 
 ## Quickstart (details)
 
@@ -332,10 +349,35 @@ Full phase breakdown in `tasks.md`; plain-language walkthroughs in `learning/`.
 ## Tests
 
 ```bash
-pytest -q
+pip install -e '.[dev]' && pytest -q      # 34 tests, offline, deterministic
 ```
 
-Offline, deterministic, against the synthetic fixture: retrieval finds gold
-sections, answers are grounded with no hallucinated citations, superseded
-sources are flagged rather than asserted, embeddings are unit-norm, and
-bootstrap CIs bracket the mean.
+Against the synthetic fixture and FSMA corpus: retrieval finds gold sections,
+answers are grounded with no hallucinated citations, superseded sources are
+flagged rather than asserted, BM25/RRF/rerank behave, the LLM judge parses and is
+validated, embeddings are unit-norm, dataset keywords are checked against the
+corpus, and bootstrap CIs bracket the mean.
+
+---
+
+## Project layout
+
+```
+src/regrag/        pipeline: corpus · ingest · embeddings · store · retrieve · rerank · llm · generate
+  sources/         corpus ingesters: legislation.gov.uk (FSMA) + generic folder/PDF import
+evals/             harness · metrics · judge · golden/ traps/ abstention/ sets · models.example.json
+scripts/           build_index · ingest_legislation · ablate_retrieval · compare_models · validate_judge
+data/fsma2000/     example corpus (FSMA 2000, Open Government Licence)
+tests/             34 offline tests (fixtures/fca_sample is the test corpus)
+learning/          plain-language + technical walkthrough, one note per phase
+docs/DESIGN.md     why it's built this way (evals-first · BYO · the trap)
+tasks.md           phased build plan
+```
+
+## License & docs
+
+- **Code:** MIT (`LICENSE`). **Example corpus** (`data/fsma2000/`): Open Government
+  Licence v3.0 — public sector information from legislation.gov.uk, with attribution.
+- **Design rationale:** [`docs/DESIGN.md`](docs/DESIGN.md).
+- **How it was built, phase by phase:** [`learning/`](learning/).
+- **Contributing:** [`CONTRIBUTING.md`](CONTRIBUTING.md).

@@ -57,6 +57,16 @@ class Generation:
 ABSTAIN_MESSAGE = "I cannot find an answer to this in the provided extracts."
 
 
+def _clean_snippet(text: str) -> str:
+    """First paragraph that starts like a real sentence (capital letter or digit),
+    skipping the mid-sentence overlap fragment a chunk may begin with."""
+    paras = [p.strip() for p in text.split("\n\n") if p.strip()]
+    for p in paras:
+        if p[:1].isupper() or p[:1].isdigit():
+            return p
+    return paras[0] if paras else text.strip()
+
+
 class ExtractiveGenerator:
     backend = "extractive"
 
@@ -78,8 +88,7 @@ class ExtractiveGenerator:
             if c.section_id in seen:
                 continue
             seen.add(c.section_id)
-            snippet = c.text.split("\n\n")[0].strip()
-            lines.append(f"{snippet} [{c.section_id}]")
+            lines.append(f"{_clean_snippet(c.text)} [{c.section_id}]")
             if len(lines) == 2:
                 break
         answer = " ".join(lines)

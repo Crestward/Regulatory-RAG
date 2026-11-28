@@ -32,4 +32,5 @@ Across these notes the project is a **law firm's research desk**:
 - [Phase 4 — Expanding & hardening the eval sets](phase-4-evals.md) ✅
 - [Phase 5 — Retrieval quality (BM25, hybrid, rerank)](phase-5-retrieval.md) ✅
 - [Phase 6 — Model comparison & the LLM judge](phase-6-model-comparison.md) ✅
+- [Phase 7 — Packaging, docs & portfolio polish](phase-7-packaging.md) ✅
 - _(a note is added here as each phase in `tasks.md` is completed)_
