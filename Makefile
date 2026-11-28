@@ -3,12 +3,15 @@
 
 PY ?= python
 
-.PHONY: help install install-all test ask eval ablate compare judge ingest clean
+.PHONY: help install install-all test serve docker-build docker-run ask eval ablate compare judge ingest clean
 
 help:
 	@echo "install      editable install (core)"
 	@echo "install-all  core + dev + local model/embeddings + pdf extras"
 	@echo "test         run the test suite"
+	@echo "serve        launch the no-code web dashboard (http://127.0.0.1:8000)"
+	@echo "docker-build build the dashboard image (tag: regrag)"
+	@echo "docker-run   run the dashboard image (http://localhost:8000)"
 	@echo "ask Q=\"...\"  answer a question (offline by default)"
 	@echo "eval         run the eval suite"
 	@echo "ablate       retriever + chunk ablation"
@@ -24,6 +27,15 @@ install-all:
 
 test:
 	$(PY) -m pytest -q
+
+serve:
+	$(PY) -m regrag serve
+
+docker-build:
+	docker build -t regrag .
+
+docker-run:
+	docker run --rm -p 8000:8000 regrag
 
 ask:
 	$(PY) -m regrag ask "$(Q)"

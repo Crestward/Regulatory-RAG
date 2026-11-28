@@ -23,6 +23,9 @@ regrag = "regrag.cli:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+regrag = ["web/*.html", "data/fsma2000/*.md"]
+
 [tool.pytest.ini_options]
 pythonpath = ["src", "."]
 testpaths = ["tests"]

@@ -2,6 +2,8 @@
 __pycache__/
 *.py[cod]
 *.egg-info/
+build/
+dist/
 .venv/
 venv/
 env/
@@ -23,3 +25,9 @@ index/
 # Eval run outputs (the committed results table lives in the README)
 evals/runs/
 .DS_Store
+
+# Local planning / learning material (kept out of the repo)
+plan.md
+tasks.md
+learning/
+docs/

@@ -1,4 +1,5 @@
-"""Ingest a scoped slice of FSMA 2000 from legislation.gov.uk into data/fsma2000/.
+"""Ingest a scoped slice of FSMA 2000 from legislation.gov.uk into the packaged
+example corpus (src/regrag/data/fsma2000/).
 
     python scripts/ingest_legislation.py
 
@@ -41,7 +42,7 @@ ENACTED_TRAPS = [SectionSpec("1", mode="enacted", superseded_by="FSMA 2000 s.1A"
 
 
 def main() -> int:
-    out_dir = ROOT / "data" / "fsma2000"
+    out_dir = ROOT / "src" / "regrag" / "data" / "fsma2000"
     cache_dir = ROOT / ".cache" / "legislation"
     ingester = FsmaIngester(out_dir=out_dir, cache_dir=cache_dir)
 

@@ -1,0 +1,46 @@
+# Run the regrag dashboard with one command:
+#
+#   docker compose up --build            # → http://localhost:8000
+#
+# Bring your own model / corpus without editing this file — set the vars in your
+# shell (or a .env file next to this one) and they pass through below:
+#
+#   ANTHROPIC_API_KEY=sk-ant-...  docker compose up --build
+#   REGRAG_LLM_BASE_URL=http://host.docker.internal:11434/v1 \
+#     REGRAG_LLM_MODEL=llama3.2   docker compose up --build        # local Ollama
+#
+# To serve your own documents, point CORPUS_DIR at a folder on your machine; it
+# is mounted read-only and used as the corpus:
+#
+#   CORPUS_DIR=./my-docs  docker compose up --build
+
+services:
+  regrag:
+    build: .
+    image: regrag
+    ports:
+      - "8000:8000"
+    # Values come from your shell/.env when set; when unset they resolve to the
+    # defaults below. An empty value is treated as "unset" by the app (see
+    # config.from_env), so the pipeline falls back to the zero-key offline path.
+    # REGRAG_CORPUS_DIR defaults to the example corpus baked into the image — set
+    # it to /corpus (with CORPUS_DIR below) to serve your own documents instead.
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      REGRAG_LLM_BASE_URL: ${REGRAG_LLM_BASE_URL:-}
+      REGRAG_LLM_MODEL: ${REGRAG_LLM_MODEL:-}
+      REGRAG_LLM_API_KEY: ${REGRAG_LLM_API_KEY:-}
+      REGRAG_EMBEDDER: ${REGRAG_EMBEDDER:-}
+      REGRAG_RETRIEVER: ${REGRAG_RETRIEVER:-}
+      # Unset → the example corpus shipped inside the image's package resolves
+      # automatically. Set to /corpus (with CORPUS_DIR below) for your own docs.
+      REGRAG_CORPUS_DIR: ${REGRAG_CORPUS_DIR:-}
+    # Mounts the host folder named by CORPUS_DIR (default: the in-image example
+    # corpus, a harmless self-mount) read-only at /corpus. Pair with
+    # REGRAG_CORPUS_DIR=/corpus to use it.
+    volumes:
+      - ${CORPUS_DIR:-./src/regrag/data/fsma2000}:/corpus:ro
+    # host.docker.internal lets the container reach a model server (e.g. Ollama)
+    # running on the host on Linux too.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

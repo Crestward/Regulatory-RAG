@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>regrag dashboard</title>
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --panel: #ffffff;
+    --panel-2: #fbfcfd;
+    --ink: #1a1d21;
+    --muted: #6b7280;
+    --line: #e3e6ea;
+    --accent: #2f6df6;
+    --accent-ink: #ffffff;
+    --good: #0f9d58;
+    --warn: #b45309;
+    --warn-bg: #fff7ed;
+    --chip: #eef2ff;
+    --chip-ink: #3b5bdb;
+    --code-bg: #f1f3f5;
+    --radius: 12px;
+    --shadow: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.08);
+    font-synthesis: none;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0e1116;
+      --panel: #161b22;
+      --panel-2: #1b212b;
+      --ink: #e6edf3;
+      --muted: #9aa4b2;
+      --line: #2a313c;
+      --accent: #4b8bff;
+      --accent-ink: #0b0f14;
+      --good: #3fb950;
+      --warn: #e3a008;
+      --warn-bg: #2a2111;
+      --chip: #1d2740;
+      --chip-ink: #9ec1ff;
+      --code-bg: #0d1117;
+      --shadow: 0 1px 2px rgba(0,0,0,.4);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0e1116; --panel: #161b22; --panel-2: #1b212b; --ink: #e6edf3;
+    --muted: #9aa4b2; --line: #2a313c; --accent: #4b8bff; --accent-ink: #0b0f14;
+    --good: #3fb950; --warn: #e3a008; --warn-bg: #2a2111; --chip: #1d2740;
+    --chip-ink: #9ec1ff; --code-bg: #0d1117; --shadow: 0 1px 2px rgba(0,0,0,.4);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  header {
+    position: sticky; top: 0; z-index: 5;
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+    padding: 14px 20px;
+    background: color-mix(in srgb, var(--panel) 88%, transparent);
+    backdrop-filter: saturate(140%) blur(8px);
+    border-bottom: 1px solid var(--line);
+  }
+  .brand { display: flex; align-items: baseline; gap: 10px; }
+  .brand h1 { font-size: 18px; margin: 0; letter-spacing: -.01em; }
+  .brand .tag { color: var(--muted); font-size: 13px; }
+  .brand .dot { color: var(--accent); }
+  header .status { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--chip); color: var(--chip-ink);
+    border: 1px solid transparent;
+    padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    white-space: nowrap;
+  }
+  .chip b { font-weight: 700; }
+
+  main {
+    max-width: 1180px; margin: 0 auto; padding: 20px;
+    display: grid; grid-template-columns: 330px 1fr; gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 880px) { main { grid-template-columns: 1fr; } }
+
+  .panel {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+  }
+  aside.panel { position: sticky; top: 76px; }
+  @media (max-width: 880px) { aside.panel { position: static; } }
+
+  .panel-head {
+    padding: 14px 16px; border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .panel-head h2 { font-size: 13px; margin: 0; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+
+  .settings { padding: 6px 0 10px; }
+  fieldset { border: 0; margin: 0; padding: 8px 16px 4px; }
+  fieldset legend {
+    font-size: 12px; font-weight: 700; color: var(--ink);
+    padding: 10px 0 6px; text-transform: none; letter-spacing: 0;
+    display: flex; align-items: center; gap: 8px; width: 100%;
+  }
+  fieldset legend::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+
+  .field { margin: 9px 0; }
+  .field label { display: block; font-size: 12.5px; color: var(--muted); margin-bottom: 4px; }
+  .field .hint { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  input[type="text"], input[type="number"], select, textarea {
+    width: 100%; padding: 8px 10px; font-size: 13px;
+    color: var(--ink); background: var(--panel-2);
+    border: 1px solid var(--line); border-radius: 8px;
+    font-family: inherit;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
+    outline-offset: 0; border-color: var(--accent);
+  }
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; min-width: 0; }
+
+  .switch { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; }
+  .switch input { width: 16px; height: 16px; accent-color: var(--accent); }
+
+  /* main column */
+  .ask { padding: 16px; }
+  .ask textarea { min-height: 70px; resize: vertical; font-size: 15px; }
+  .ask-row { display: flex; gap: 10px; margin-top: 12px; align-items: center; }
+  .examples { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .examples button {
+    background: var(--panel-2); border: 1px solid var(--line); color: var(--muted);
+    font-size: 12px; padding: 5px 9px; border-radius: 999px; cursor: pointer;
+  }
+  .examples button:hover { color: var(--ink); border-color: var(--accent); }
+
+  button.primary {
+    background: var(--accent); color: var(--accent-ink);
+    border: 0; border-radius: 9px; padding: 10px 18px;
+    font-size: 14px; font-weight: 650; cursor: pointer;
+  }
+  button.primary:disabled { opacity: .55; cursor: default; }
+  .spinner {
+    width: 15px; height: 15px; border-radius: 50%;
+    border: 2px solid currentColor; border-top-color: transparent;
+    display: inline-block; animation: spin .7s linear infinite; vertical-align: -2px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .results { margin-top: 20px; display: none; }
+  .answer { padding: 18px; }
+  .answer .meta { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .answer .body { font-size: 15px; white-space: pre-wrap; }
+  .answer .body cite {
+    font-style: normal; font-weight: 600; color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    padding: 0 4px; border-radius: 4px;
+  }
+  .supersede-note {
+    margin-top: 14px; padding: 10px 12px; font-size: 13px;
+    background: var(--warn-bg); color: var(--warn);
+    border: 1px solid color-mix(in srgb, var(--warn) 30%, transparent);
+    border-radius: 8px;
+  }
+
+  .retrieved { margin-top: 16px; padding: 6px 2px; }
+  .retrieved h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 10px 16px; }
+  .hit {
+    margin: 8px 16px; padding: 12px 14px;
+    background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px;
+  }
+  .hit .top { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; flex-wrap: wrap; }
+  .hit .rank { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 12px; width: 18px; }
+  .hit .sid { font-weight: 650; font-size: 13.5px; }
+  .hit .score {
+    margin-left: auto; font-size: 11.5px; color: var(--muted);
+    font-variant-numeric: tabular-nums; background: var(--code-bg);
+    padding: 2px 7px; border-radius: 6px;
+  }
+  .hit .snippet { font-size: 12.5px; color: var(--muted); }
+  .badge-super {
+    font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+    color: var(--warn); background: var(--warn-bg);
+    border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent);
+    padding: 1px 6px; border-radius: 5px;
+  }
+
+  .error {
+    display: none; margin-top: 16px; padding: 14px 16px;
+    border: 1px solid color-mix(in srgb, #d14 40%, transparent);
+    background: color-mix(in srgb, #d14 8%, transparent);
+    border-radius: 10px; font-size: 13.5px;
+  }
+  .placeholder { padding: 40px 20px; text-align: center; color: var(--muted); }
+  .placeholder svg { opacity: .35; margin-bottom: 10px; }
+
+  footer { max-width: 1180px; margin: 10px auto 40px; padding: 0 20px; color: var(--muted); font-size: 12px; }
+  code { background: var(--code-bg); padding: 1px 5px; border-radius: 5px; font-size: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>reg<span class="dot">rag</span></h1>
+    <span class="tag">clone-and-run, bring-your-own-model RAG</span>
+  </div>
+  <div class="status" id="status"></div>
+</header>
+
+<main>
+  <!-- ============ SETTINGS ============ -->
+  <aside class="panel">
+    <div class="panel-head">
+      <h2>Pipeline settings</h2>
+      <button id="resetBtn" class="examples" style="padding:4px 8px;border-radius:7px;">Reset</button>
+    </div>
+    <div class="settings">
+      <fieldset>
+        <legend>Retrieval</legend>
+        <div class="row">
+          <div class="field">
+            <label for="chunk_size">Chunk size</label>
+            <input type="number" id="chunk_size" min="100" max="4000" step="50" />
+          </div>
+          <div class="field">
+            <label for="chunk_overlap">Overlap</label>
+            <input type="number" id="chunk_overlap" min="0" max="1000" step="25" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="embedder">Embedder</label>
+          <select id="embedder"></select>
+          <div class="hint"><code>tfidf</code> is zero-dep; <code>local</code> = MiniLM; <code>openai</code>/<code>voyage</code> need a key.</div>
+        </div>
+        <div class="field">
+          <label for="retriever">Retriever</label>
+          <select id="retriever"></select>
+          <div class="hint">dense · bm25 · hybrid (reciprocal-rank fusion)</div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="top_k">Top-k</label>
+            <input type="number" id="top_k" min="1" max="20" />
+          </div>
+          <div class="field">
+            <label>&nbsp;</label>
+            <label class="switch"><input type="checkbox" id="rerank" /> LLM rerank</label>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Generation (the LLM)</legend>
+        <div class="field">
+          <label for="llm_provider">Provider</label>
+          <select id="llm_provider"></select>
+          <div class="hint"><code>auto</code> picks a backend from your keys/URL; <code>extractive</code> needs none.</div>
+        </div>
+        <div class="field">
+          <label for="model">Model</label>
+          <input type="text" id="model" placeholder="e.g. llama3.2 / claude-sonnet-5-5" />
+        </div>
+        <div class="field">
+          <label for="llm_base_url">OpenAI-compatible base URL</label>
+          <input type="text" id="llm_base_url" placeholder="http://localhost:11434/v1" />
+          <div class="hint">Ollama / LM Studio / vLLM / OpenAI. Leave blank for Anthropic or extractive.</div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="temperature">Temperature</label>
+            <input type="number" id="temperature" min="0" max="2" step="0.1" />
+          </div>
+          <div class="field">
+            <label for="max_tokens">Max tokens</label>
+            <input type="number" id="max_tokens" min="16" max="8192" step="16" />
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Corpus</legend>
+        <div class="field">
+          <label for="corpus_dir">Corpus folder</label>
+          <input type="text" id="corpus_dir" />
+          <div class="hint">A folder of <code>.md</code>/<code>.txt</code>. Ships with FSMA 2000.</div>
+        </div>
+      </fieldset>
+    </div>
+  </aside>
+
+  <!-- ============ ASK + RESULTS ============ -->
+  <section>
+    <div class="panel ask">
+      <textarea id="question" placeholder="Ask a question about the corpus…"></textarea>
+      <div class="ask-row">
+        <button class="primary" id="askBtn">Ask</button>
+        <span class="tag" id="applyHint"></span>
+      </div>
+      <div class="examples" id="examples">
+        <button>What is the general prohibition under FSMA?</button>
+        <button>Is the Financial Services Authority the UK regulator?</button>
+        <button>What are the FCA's operational objectives?</button>
+      </div>
+    </div>
+
+    <div class="error panel" id="error"></div>
+
+    <div class="results" id="results">
+      <div class="panel answer">
+        <div class="meta" id="answerMeta"></div>
+        <div class="body" id="answerBody"></div>
+      </div>
+      <div class="panel retrieved" id="retrievedPanel">
+        <h3>Retrieved passages</h3>
+        <div id="hits"></div>
+      </div>
+    </div>
+
+    <div class="panel results" id="intro" style="display:block;">
+      <div class="placeholder">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <div>Pick your settings on the left, type a question, and hit <b>Ask</b>.</div>
+        <div style="font-size:12px;margin-top:6px;">Changing the embedder, chunking, or corpus rebuilds the index on the next ask — the first run after a change is a little slower.</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Local dashboard · nothing leaves your machine except calls to an LLM endpoint you configure ·
+  the same knobs exist as <code>REGRAG_*</code> env vars for scripting.
+</footer>
+
+<script>
+const FIELDS = ["chunk_size","chunk_overlap","embedder","embed_base_url","embed_model",
+  "retriever","rerank","top_k","llm_provider","llm_base_url","model","temperature",
+  "max_tokens","corpus_dir"];
+let DEFAULTS = {};
+let VERSION = "";
+
+const $ = (id) => document.getElementById(id);
+
+function fillSelect(id, values) {
+  const el = $(id); el.innerHTML = "";
+  for (const v of values) {
+    const o = document.createElement("option"); o.value = v; o.textContent = v; el.appendChild(o);
+  }
+}
+
+function setField(id, v) {
+  const el = $(id); if (!el) return;
+  if (el.type === "checkbox") el.checked = !!v; else el.value = v;
+}
+function getField(id) {
+  const el = $(id);
+  if (!el) return undefined;              // field with no UI row (e.g. embed_*)
+  if (el.type === "checkbox") return el.checked;
+  if (el.type === "number") return el.value === "" ? null : Number(el.value);
+  return el.value;
+}
+
+function collectSettings() {
+  const s = {};
+  for (const f of FIELDS) {
+    const v = getField(f);
+    if (v !== undefined) s[f] = v;        // omit fields the form doesn't expose
+  }
+  return s;
+}
+
+async function loadOptions() {
+  const r = await fetch("/api/options");
+  const data = await r.json();
+  DEFAULTS = data.defaults;
+  VERSION = data.version;
+  fillSelect("embedder", data.options.embedder);
+  fillSelect("retriever", data.options.retriever);
+  fillSelect("llm_provider", data.options.llm_provider);
+  for (const f of FIELDS) if (f in DEFAULTS) setField(f, DEFAULTS[f]);
+  renderStatus(data.version, data.resolved_provider, null);
+}
+
+function renderStatus(version, provider, corpus) {
+  const chips = [`<span class="chip">v<b>${version}</b></span>`,
+    `<span class="chip">LLM&nbsp;<b>${provider}</b></span>`];
+  if (corpus) chips.push(`<span class="chip">corpus&nbsp;<b>${corpus.sections}</b>&nbsp;§ · <b>${corpus.chunks}</b> chunks</span>`);
+  $("status").innerHTML = chips.join("");
+}
+
+function escapeHtml(s) {
+  return s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+}
+
+function renderAnswer(data) {
+  // Split the superseded "Note:" sentence out of the extractive answer, if present.
+  let body = data.answer, note = "";
+  const m = body.match(/\n\nNote:\s*([\s\S]+)$/);
+  if (m) { note = m[1].trim(); body = body.slice(0, m.index).trim(); }
+
+  // Highlight [citations] inline.
+  let html = escapeHtml(body).replace(/\[([^\]\n]{1,60})\]/g, '<cite>[$1]</cite>');
+  $("answerBody").innerHTML = html + (note
+    ? `<div class="supersede-note">⚠︎ ${escapeHtml(note)}</div>` : "");
+
+  const cites = data.citations.length
+    ? data.citations.map(c => `<span class="chip">${escapeHtml(c)}</span>`).join("")
+    : '<span class="tag">no citations</span>';
+  $("answerMeta").innerHTML =
+    `<span class="chip">backend&nbsp;<b>${escapeHtml(data.backend)}</b></span>` + cites;
+
+  $("hits").innerHTML = data.retrieved.map(h => {
+    const sup = h.is_current ? "" :
+      `<span class="badge-super">superseded${h.superseded_by ? " → " + escapeHtml(h.superseded_by) : ""}</span>`;
+    return `<div class="hit">
+      <div class="top"><span class="rank">${h.rank}</span>
+        <span class="sid">${escapeHtml(h.section_id)}</span>${sup}
+        <span class="score">${h.score.toFixed(3)}</span></div>
+      <div class="snippet">${escapeHtml(h.snippet)}…</div></div>`;
+  }).join("");
+
+  renderStatus(VERSION, data.resolved_provider, data.corpus);
+  $("intro").style.display = "none";
+  $("results").style.display = "block";
+  $("error").style.display = "none";
+}
+
+async function ask() {
+  const q = $("question").value.trim();
+  if (!q) { $("question").focus(); return; }
+  const btn = $("askBtn");
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Thinking…';
+  $("applyHint").textContent = "";
+  try {
+    const r = await fetch("/api/ask", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ question: q, settings: collectSettings() })
+    });
+    const data = await r.json();
+    if (!r.ok || data.error) {
+      $("error").textContent = data.error || ("Request failed (" + r.status + ")");
+      $("error").style.display = "block";
+    } else {
+      renderAnswer(data);
+    }
+  } catch (e) {
+    $("error").textContent = "Could not reach the server: " + e;
+    $("error").style.display = "block";
+  } finally {
+    btn.disabled = false; btn.textContent = "Ask";
+  }
+}
+
+// wiring
+$("askBtn").addEventListener("click", ask);
+$("question").addEventListener("keydown", e => {
+  if ((e.metaKey || e.ctrlKey) && e.key === "Enter") ask();
+});
+$("resetBtn").addEventListener("click", () => {
+  for (const f of FIELDS) if (f in DEFAULTS) setField(f, DEFAULTS[f]);
+  $("applyHint").textContent = "reset to defaults";
+});
+document.querySelectorAll("#examples button").forEach(b =>
+  b.addEventListener("click", () => { $("question").value = b.textContent; ask(); }));
+// nudge when retrieval-affecting settings change
+["chunk_size","chunk_overlap","embedder","retriever","corpus_dir"].forEach(id =>
+  $(id).addEventListener("change", () => { $("applyHint").textContent = "index will rebuild on next ask"; }));
+
+loadOptions();
+</script>
+</body>
+</html>

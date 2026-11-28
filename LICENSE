@@ -24,9 +24,9 @@ SOFTWARE.
 
 The MIT licence above covers the regrag source code only.
 
-The example corpus under `data/fsma2000/` is NOT covered by the MIT licence. It
-contains public sector information from legislation.gov.uk, licensed under the
-Open Government Licence v3.0
+The example corpus under `src/regrag/data/fsma2000/` is NOT covered by the MIT
+licence. It contains public sector information from legislation.gov.uk, licensed
+under the Open Government Licence v3.0
 (https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/),
 and must be used under those terms with attribution. See
-`data/fsma2000/README.md`.
+`src/regrag/data/fsma2000/README.md`.

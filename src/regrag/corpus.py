@@ -113,6 +113,7 @@ def load_documents(corpus_dir: Path) -> list[Document]:
     if not docs:
         raise FileNotFoundError(
             f"No documents found in {corpus_dir}. Add metadata-fenced markdown, "
-            "or plain .md/.txt files (see data/fsma2000/README.md for the format)."
+            "or plain .md/.txt files (see the packaged data/fsma2000/README.md "
+            "for the format)."
         )
     return docs

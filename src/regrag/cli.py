@@ -4,6 +4,7 @@
     regrag ask                     # interactive REPL
     regrag "…"                     # shorthand for `ask` (bare question)
     regrag ingest ./my-docs        # import a folder (md/txt/pdf) into a corpus
+    regrag serve                   # launch the no-code web dashboard (localhost)
     regrag info                    # show the resolved backends + corpus stats
     regrag --version
 
@@ -20,7 +21,7 @@ from regrag import __version__
 from regrag.config import Config
 from regrag.pipeline import Answer, RagPipeline, load_pipeline
 
-_SUBCOMMANDS = {"ask", "ingest", "info"}
+_SUBCOMMANDS = {"ask", "ingest", "info", "serve"}
 
 
 def _print_answer(answer: Answer) -> None:
@@ -81,6 +82,12 @@ def _cmd_ingest(args) -> int:
     return 0
 
 
+def _cmd_serve(args) -> int:
+    from regrag.server import serve
+
+    return serve(host=args.host, port=args.port)
+
+
 def _cmd_info(args) -> int:
     config = Config.from_env()
     pipeline = load_pipeline(config)
@@ -113,6 +120,11 @@ def _build_parser() -> argparse.ArgumentParser:
     p_ing.add_argument("--out", default="data/imported", help="Output corpus dir.")
     p_ing.add_argument("--no-pdf", action="store_true", help="Skip PDF files.")
     p_ing.set_defaults(func=_cmd_ingest)
+
+    p_srv = sub.add_parser("serve", help="Launch the no-code web dashboard (localhost).")
+    p_srv.add_argument("--host", default="127.0.0.1", help="Bind host (default localhost).")
+    p_srv.add_argument("--port", type=int, default=8000, help="Port (default 8000).")
+    p_srv.set_defaults(func=_cmd_serve)
 
     p_info = sub.add_parser("info", help="Show resolved backends and corpus stats.")
     p_info.set_defaults(func=_cmd_info)

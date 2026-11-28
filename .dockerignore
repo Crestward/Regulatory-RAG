@@ -1,0 +1,28 @@
+# Keep the build context small and the image clean. The Dockerfile copies only
+# pyproject.toml + src/ (the example corpus ships inside src/regrag/data), so most
+# of the repo is irrelevant to the image.
+.git
+.gitignore
+.github
+/*.md
+docs/
+learning/
+evals/
+scripts/
+tests/
+examples/
+data/
+index/
+build/
+dist/
+.cache/
+.pytest_cache/
+**/__pycache__/
+*.pyc
+.env
+*.egg-info/
+Dockerfile
+.dockerignore
+Makefile
+requirements.txt
+docker-compose.yml
