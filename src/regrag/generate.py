@@ -54,15 +54,21 @@ class Generation:
     backend: str  # "claude" | "extractive"
 
 
+# Below this top cosine score the retrieved context is too weak to answer from,
+# so the extractive baseline abstains instead of stitching an off-topic snippet.
+ABSTAIN_SCORE = 0.10
+
+ABSTAIN_MESSAGE = (
+    "I cannot find an answer to this in the provided extracts."
+)
+
+
 class ExtractiveGenerator:
     backend = "extractive"
 
     def generate(self, question: str, retrieved: list[Retrieved]) -> Generation:
-        if not retrieved:
-            return Generation(
-                "I cannot find an answer in the provided Handbook extracts.",
-                self.backend,
-            )
+        if not retrieved or retrieved[0].score < ABSTAIN_SCORE:
+            return Generation(ABSTAIN_MESSAGE, self.backend)
         current = [r for r in retrieved if r.chunk.is_current]
         shown = current or retrieved
 

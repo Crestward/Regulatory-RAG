@@ -182,7 +182,15 @@ class FsmaIngester:
         results: list[IngestResult] = []
         for spec in specs:
             url = self._section_url(spec.number, spec.mode)
-            root = ET.fromstring(self.client.get_xml(url))
+            try:
+                xml = self.client.get_xml(url)
+            except Exception as exc:  # network hiccup (e.g. 504) — skip, don't abort
+                results.append(
+                    IngestResult(f"{self.act_label} s.{spec.number}",
+                                 f"error: {type(exc).__name__}", self.out_dir)
+                )
+                continue
+            root = ET.fromstring(xml)
             section_el = _section_element(root, spec.number) or root.find(".//l:Body", NS)
             body = _text_of(section_el) if section_el is not None else ""
             title = _section_title(root, spec.number)

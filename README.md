@@ -52,44 +52,45 @@ needs no API key. Setting `ANTHROPIC_API_KEY` swaps in Claude-generated answers,
 which lift the answer-quality metrics (the extractive baseline only surfaces
 1–2 paragraphs, so its `keyword_recall` is intentionally weak).
 
-**Retrieval** (n=10)
+Corpus: 26 FSMA 2000 sections (25 in force + 1 superseded). Eval sets: 40 golden
+Q&A (dev/test split, 5 topic areas), 6 traps, 8 abstention cases.
 
-| metric    | mean  | 95% CI           |
-|-----------|-------|------------------|
-| recall@k  | 0.900 | [0.700, 1.000]   |
-| hit@k     | 0.900 | [0.700, 1.000]   |
-| MRR       | 0.850 | [0.600, 1.000]   |
+**Retrieval** (n=40) · **Answers** (n=40)
 
-**Answers** (n=10)
+| retrieval | mean  | 95% CI         | answers          | mean  | 95% CI         |
+|-----------|-------|----------------|------------------|-------|----------------|
+| recall@k  | 0.850 | [0.725, 0.950] | groundedness     | 1.000 | [1.000, 1.000] |
+| hit@k     | 0.850 | [0.725, 0.950] | cites_gold       | 0.800 | [0.675, 0.925] |
+| MRR       | 0.738 | [0.613, 0.850] | keyword_recall   | 0.287 | [0.171, 0.417] |
+|           |       |                | false_abstention | 0.000 | [0.000, 0.000] |
 
-| metric          | mean  | 95% CI           |
-|-----------------|-------|------------------|
-| groundedness    | 1.000 | [1.000, 1.000]   |
-| cites_gold      | 0.900 | [0.700, 1.000]   |
-| keyword_recall  | 0.400 | [0.167, 0.633]   |
+**Traps** (n=6): `trap_pass` 0.667 [0.333, 1.000] · **Abstention** (n=8):
+`abstained` 0.000 — the lexical baseline *can't* reliably abstain (off-topic
+cosine scores overlap real ones); the LLM path abstains by instruction.
 
-**Traps** (n=3)
+**Retrieval recall@5 by area** — shows *where* retrieval struggles:
 
-| metric              | mean  | 95% CI           |
-|---------------------|-------|------------------|
-| trap_pass           | 0.667 | [0.000, 1.000]   |
-| flagged_superseded  | 0.667 | [0.000, 1.000]   |
+| area | recall@5 | area | recall@5 |
+|------|----------|------|----------|
+| regulator | 1.000 | promotion | 0.800 |
+| objectives | 1.000 | enforceability | 0.750 |
+| prohibition | 0.692 | | |
 
-**Retrieval ablation** over `top_k` (`python -m evals.run_evals --ablate-k 1 3 5 8`):
+**Ablation** over `top_k` (dev 0.81 / test 0.90 at k=5):
 
 | top_k | recall@k            | MRR                 |
 |-------|---------------------|---------------------|
-| 1     | 0.800 [0.500,1.000] | 0.800 [0.500,1.000] |
-| 3     | 0.900 [0.700,1.000] | 0.850 [0.600,1.000] |
-| 5     | 0.900 [0.700,1.000] | 0.850 [0.600,1.000] |
-| 8     | 1.000 [1.000,1.000] | 0.875 [0.700,1.000] |
+| 1     | 0.650 [0.500,0.800] | 0.650 [0.500,0.800] |
+| 3     | 0.800 [0.675,0.925] | 0.725 [0.600,0.838] |
+| 5     | 0.850 [0.725,0.950] | 0.738 [0.613,0.850] |
+| 8     | 0.975 [0.925,1.000] | 0.760 [0.649,0.860] |
 
-> These numbers are **honestly imperfect**, which is the point. The lexical
-> baseline misses one question ("criminal penalties for the general prohibition"
-> shares no words with the offence section's "imprisonment/fine/liable"), and the
-> crude extractive answerer fails one adversarial trap — exactly the retrieval and
-> generation gaps that Phases 3–4 target. The ablation shows the missed gold
-> section only becomes reachable at `top_k=8`.
+> These numbers are **honestly imperfect** — that's the point; they
+> *discriminate*. `prohibition` is the weakest area (lexical gaps, e.g. "criminal
+> penalties" vs the offence section's "imprisonment/fine"); recall climbs from
+> 0.65 at k=1 to 0.98 at k=8; and the extractive baseline can't abstain or beat
+> the precision traps. Exactly the retrieval/generation gaps Phases 5–6 target
+> (dense/hybrid retrieval, and running a real LLM).
 
 ---
 

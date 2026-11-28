@@ -25,6 +25,22 @@ from evals import metrics as metric
 
 
 _SUPERSEDED_RE = re.compile(r"supersed|no longer appl|replaced by|does not apply", re.I)
+# Matches only *meta-statements* where the assistant declines to answer — not the
+# word "not" appearing in legal text (which caused false positives).
+_ABSTAIN_RE = re.compile(
+    r"(?:cannot|can'?t|could not|couldn'?t|unable to|not able to)\s+"
+    r"(?:find|answer|locate|determine|provide an answer)"
+    r"|not find an answer"
+    r"|(?:do(?:es)? not|don'?t|doesn'?t)\s+contain\s+(?:an answer|the answer|information|that)"
+    r"|(?:not|isn'?t|is not|aren'?t|are not)\s+(?:covered|addressed|contained|mentioned|"
+    r"found|provided|included)\s+(?:in|by)\s+(?:the\s+)?(?:provided\s+)?"
+    r"(?:extract|source|document|context|corpus|handbook|material)",
+    re.I,
+)
+
+
+def _is_abstention(text: str) -> bool:
+    return bool(_ABSTAIN_RE.search(text))
 
 
 def load_jsonl(path: Path) -> list[dict]:
@@ -49,6 +65,8 @@ def evaluate_retrieval(pipeline: RagPipeline, dataset: list[dict], k: int) -> li
                 "recall@k": metric.recall_at_k(gold, rids, k),
                 "hit@k": metric.hit_at_k(gold, rids, k),
                 "mrr": metric.reciprocal_rank(gold, rids),
+                "area": item.get("area", ""),
+                "split": item.get("split", ""),
                 "retrieved": rids,
                 "gold": gold,
             }
@@ -70,8 +88,27 @@ def evaluate_answers(pipeline: RagPipeline, dataset: list[dict], k: int) -> list
                 "groundedness": metric.groundedness(ans.citations, rids),
                 "cites_gold": metric.citation_hits_gold(ans.citations, gold),
                 "keyword_recall": metric.keyword_recall(ans.text, item.get("must_include", [])),
+                # Over-abstention guard: on answerable questions this should be ~0.
+                "false_abstention": 1.0 if _is_abstention(ans.text) else 0.0,
                 "backend": ans.backend,
+                "area": item.get("area", ""),
+                "split": item.get("split", ""),
                 "citations": ans.citations,
+            }
+        )
+    return results
+
+
+def evaluate_abstention(pipeline: RagPipeline, dataset: list[dict], k: int) -> list[dict]:
+    """Out-of-scope questions: the system should decline, not fabricate an answer."""
+    results = []
+    for item in dataset:
+        ans = pipeline.answer(item["question"], top_k=k)
+        results.append(
+            {
+                "id": item["id"],
+                "abstained": 1.0 if _is_abstention(ans.text) else 0.0,
+                "top_score": ans.retrieved[0].score if ans.retrieved else 0.0,
             }
         )
     return results

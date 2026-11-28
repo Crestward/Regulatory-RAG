@@ -1,0 +1,8 @@
+{"id": "a01", "question": "What is the UK capital gains tax rate on shares?", "note": "Tax law — outside FSMA; must abstain."}
+{"id": "a02", "question": "What are the MiFID II transaction reporting fields?", "note": "MiFID detail not in this FSMA slice; must abstain."}
+{"id": "a03", "question": "How do I register a new company at Companies House?", "note": "Company registration — outside FSMA; must abstain."}
+{"id": "a04", "question": "What is the FSCS compensation limit for deposits?", "note": "FSCS limits not in this corpus; must abstain."}
+{"id": "a05", "question": "What is the minimum capital requirement for a bank under Basel III?", "note": "Prudential capital rules not in this corpus; must abstain."}
+{"id": "a06", "question": "What are the FCA's rules on cryptoasset financial promotions?", "note": "Specific crypto promotion rules not in this slice; must abstain."}
+{"id": "a07", "question": "What is the email address for FCA complaints?", "note": "Contact detail not in legislation; must abstain."}
+{"id": "a08", "question": "What is the senior managers certification regime threshold for certification?", "note": "SMCR certification detail not in this slice; must abstain."}

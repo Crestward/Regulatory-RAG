@@ -99,17 +99,23 @@ verified on a plain-text BYO corpus. 17 tests pass.
 
 ---
 
-## Phase 4 — Expand & harden the eval sets
+## Phase 4 — Expand & harden the eval sets ✅ (complete, 2026-11-28)
 
 **Goal:** eval sets large and adversarial enough that scores are informative.
 
-- [ ] Grow golden Q&A (≥40) and trap/abstention cases on the FSMA example corpus
-- [ ] Add an **abstention** metric (correctly says "not in corpus")
-- [ ] Per-area breakdowns; document the annotation method
-- [ ] Freeze a held-out test slice; keep a dev slice for tuning
+- [x] Expanded corpus to 26 FSMA sections (resilient ingester: skips failed/repealed)
+- [x] Grew golden Q&A to **40** (areas + dev/test split) + **6 traps** (superseded
+  + precision/confusion) + **8 abstention** cases
+- [x] **Abstention** metric (`evaluate_abstention`) + `false_abstention` guard on
+  answers; precise meta-statement detector (not the word "not" in legal text)
+- [x] Per-**area** and per-**split** retrieval breakdowns in the runner
+- [x] Documented the annotation method (`evals/README.md`); dataset sanity test
+  (keywords must appear in gold sections — fails CI on a typo)
+- [x] Overridable `--abstention` set (+ `REGRAG_EVAL_ABSTENTION`)
 
-**Exit criterion:** non-saturated, discriminating scores with meaningful CIs;
-abstention measured.
+**Exit criterion:** ✅ non-saturated, discriminating scores with CIs (recall@5
+0.85, trap_pass 0.667, prohibition area weakest at 0.69, recall@1→@8 0.65→0.98),
+abstention measured. 23 tests pass.
 
 ---
 

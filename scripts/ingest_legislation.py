@@ -23,8 +23,17 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from regrag.sources.legislation import FsmaIngester, SectionSpec
 
-# Current (revised, in-force) sections — a coherent slice for Q&A.
-CURRENT = ["1A", "1B", "2A", "19", "20", "21", "22", "23", "24", "25", "26", "30"]
+# Current (revised, in-force) sections — a coherent slice for Q&A, across themes:
+#   regulator identity & objectives, the general prohibition & its consequences,
+#   financial promotion, authorisation/permission, and approved persons.
+CURRENT = [
+    # Regulator identity & statutory objectives
+    "1A", "1B", "1C", "1D", "1E", "1F", "2A", "2B", "2C", "3B",
+    # Part II — regulated & prohibited activities and their consequences
+    "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "30",
+    # Authorisation, permission, representatives, approved persons
+    "31", "39", "40", "55A", "59",
+]
 
 # Deliberate superseded source: the Act as originally enacted named the FSA in
 # s.1; it was replaced by the FCA in s.1A from 1 April 2013.
@@ -39,14 +48,17 @@ def main() -> int:
     specs = [SectionSpec(n, "current") for n in CURRENT] + ENACTED_TRAPS
     results = ingester.ingest(specs)
 
-    kept = [r for r in results if r.status != "skipped-repealed"]
+    kept = [r for r in results if r.status in ("in_force", "superseded")]
     skipped = [r for r in results if r.status == "skipped-repealed"]
+    errored = [r for r in results if r.status.startswith("error")]
     print(f"Ingested {len(kept)} sections into {out_dir} "
-          f"({len(skipped)} repealed sections skipped):")
+          f"({len(skipped)} repealed skipped, {len(errored)} errored):")
     for r in kept:
         print(f"  {r.status:<11} {r.section_id}")
     if skipped:
         print("Skipped (repealed/empty):", ", ".join(r.section_id for r in skipped))
+    if errored:
+        print("Errored (retry later):", ", ".join(f"{r.section_id} [{r.status}]" for r in errored))
     return 0
 
 
