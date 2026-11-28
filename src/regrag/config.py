@@ -13,6 +13,29 @@ from pathlib import Path
 # Project root = two levels up from this file (src/regrag/config.py).
 ROOT = Path(__file__).resolve().parents[2]
 
+_DOTENV_LOADED = False
+
+
+def load_dotenv(*, override: bool = False) -> None:
+    """Load KEY=VALUE lines from a `.env` file (cwd first, then project root)
+    into the environment, without overriding already-set vars. Dependency-free;
+    runs once. Lets clone-and-run users keep settings in one file."""
+    global _DOTENV_LOADED
+    if _DOTENV_LOADED:
+        return
+    _DOTENV_LOADED = True
+    for env_path in (Path.cwd() / ".env", ROOT / ".env"):
+        if not env_path.is_file():
+            continue
+        for raw in env_path.read_text(encoding="utf-8").splitlines():
+            line = raw.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, _, value = line.partition("=")
+            key, value = key.strip(), value.strip().strip('"').strip("'")
+            if key and (override or key not in os.environ):
+                os.environ[key] = value
+
 
 def _env_int(name: str, default: int) -> int:
     raw = os.environ.get(name)
@@ -67,6 +90,7 @@ class Config:
 
     @classmethod
     def from_env(cls) -> "Config":
+        load_dotenv()  # pick up a .env file if present (no-op after first call)
         corpus = os.environ.get("REGRAG_CORPUS_DIR")
         # Model name: explicit REGRAG_LLM_MODEL wins, then ANTHROPIC_MODEL, then default.
         model = os.environ.get("REGRAG_LLM_MODEL") or os.environ.get(

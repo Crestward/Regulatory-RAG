@@ -68,16 +68,20 @@ class RagPipeline:
 
 
 def _extract_citations(text: str, known_ids: list[str]) -> list[str]:
-    """Pull bracketed, digit-bearing citation tokens from the answer and map each
-    to a canonical known section id (exact normalised match). Tokens that match
-    no known id are kept verbatim so they count against groundedness."""
+    """Pull bracketed citation tokens from the answer and map each to a canonical
+    known section id (normalised exact match). A token counts as a citation if it
+    matches a known id (works for any id format, digits or not) OR it is
+    digit-bearing (catches hallucinated refs like `[FSMA 2000 s.99]` that match no
+    known id). Non-matching tokens are kept verbatim so they lower groundedness."""
     canon = {_norm(k): k for k in known_ids}
     out: list[str] = []
     for tok in _CITE_RE.findall(text):
         tok = tok.strip()
-        if not any(ch.isdigit() for ch in tok):
-            continue
-        out.append(canon.get(_norm(tok), tok))
+        nt = _norm(tok)
+        if nt in canon:
+            out.append(canon[nt])
+        elif any(ch.isdigit() for ch in tok):
+            out.append(tok)
     return list(dict.fromkeys(out))  # dedupe, keep order
 
 

@@ -13,7 +13,8 @@ dependencies = ["numpy>=1.26"]
 llm = ["anthropic>=1.0"]
 local-embeddings = ["sentence-transformers>=3.0"]
 voyage = ["voyageai>=0.3"]
-dev = ["pytest>=8.0"]
+pdf = ["pypdf>=4.0"]
+dev = ["pytest>=8.0", "pypdf>=4.0"]
 
 [project.scripts]
 regrag = "regrag.cli:main"

@@ -43,31 +43,76 @@ def _parse_front_matter(raw: str) -> tuple[dict[str, str], str]:
     return meta, body.strip()
 
 
+# Extensions treated as plain-text documents when they carry no front matter.
+TEXT_EXTS = {".md", ".markdown", ".txt", ".text"}
+
+
+def _first_heading(body: str) -> str:
+    for line in body.splitlines():
+        line = line.strip()
+        if line.startswith("#"):
+            return line.lstrip("#").strip()
+        if line:  # first non-blank, non-heading line: stop looking
+            break
+    return ""
+
+
 def load_documents(corpus_dir: Path) -> list[Document]:
-    """Load every `*.md` section file (skipping the directory README)."""
+    """Load a corpus of documents, recursively.
+
+    Two shapes are accepted so users can bring their own corpus with zero
+    conversion:
+
+    1. **Metadata-fenced markdown** (our canonical format): a `---` block with at
+       least `section_id`, used verbatim.
+    2. **Plain `.md`/`.txt`** with no front matter: the whole file becomes one
+       document, with `section_id` derived from its path, `title` from the first
+       heading (or the filename), `status: in_force`, and `source_url` set to the
+       file path.
+
+    Files named `README`/`readme` are skipped (directory notes, not content).
+    """
+    corpus_dir = Path(corpus_dir)
+    if not corpus_dir.exists():
+        raise FileNotFoundError(f"Corpus directory does not exist: {corpus_dir}")
+
     docs: list[Document] = []
-    for path in sorted(corpus_dir.glob("*.md")):
-        if path.name.lower() == "readme.md":
+    for path in sorted(corpus_dir.rglob("*")):
+        if not path.is_file() or path.suffix.lower() not in TEXT_EXTS:
             continue
+        if path.stem.lower() == "readme":
+            continue
+        rel = path.relative_to(corpus_dir)
         meta, body = _parse_front_matter(path.read_text(encoding="utf-8"))
-        if "section_id" not in meta:
-            # Not a section file; skip rather than guess.
-            continue
-        docs.append(
-            Document(
-                section_id=meta["section_id"],
-                title=meta.get("title", meta["section_id"]),
-                status=meta.get("status", "in_force"),
-                text=body,
-                source_url=meta.get("source_url", ""),
-                effective_date=meta.get("effective_date", ""),
-                superseded_by=meta.get("superseded_by", ""),
-                path=str(path.relative_to(corpus_dir)),
+        if "section_id" in meta:
+            docs.append(
+                Document(
+                    section_id=meta["section_id"],
+                    title=meta.get("title", meta["section_id"]),
+                    status=meta.get("status", "in_force"),
+                    text=body,
+                    source_url=meta.get("source_url", ""),
+                    effective_date=meta.get("effective_date", ""),
+                    superseded_by=meta.get("superseded_by", ""),
+                    path=str(rel),
+                )
             )
-        )
+        else:
+            # Plain document: derive metadata from the path/content.
+            section_id = rel.with_suffix("").as_posix()
+            docs.append(
+                Document(
+                    section_id=section_id,
+                    title=_first_heading(body) or path.stem,
+                    status="in_force",
+                    text=body,
+                    source_url=path.as_uri(),
+                    path=str(rel),
+                )
+            )
     if not docs:
         raise FileNotFoundError(
-            f"No section files found in {corpus_dir}. "
-            "Expected metadata-fenced markdown (see data/fca_handbook/README.md)."
+            f"No documents found in {corpus_dir}. Add metadata-fenced markdown, "
+            "or plain .md/.txt files (see data/fsma2000/README.md for the format)."
         )
     return docs

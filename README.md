@@ -93,25 +93,47 @@ which lift the answer-quality metrics (the extractive baseline only surfaces
 
 ---
 
-## Quickstart
+## Clone → configure → run (about 5 minutes)
+
+```bash
+git clone <this-repo> && cd regrag
+pip install -e .
+
+# 1. Run it now — no key, offline extractive answerer, shipped FSMA corpus:
+regrag ask "What is the general prohibition under FSMA 2000?"
+
+# 2. Bring your own model: copy an example config and edit it.
+cp examples/local-ollama.env .env      # or examples/openai.env / examples/anthropic.env
+regrag ask "..."                       # regrag auto-loads .env
+
+# 3. Bring your own corpus: point at any folder of .md/.txt (PDF via `regrag ingest`).
+REGRAG_CORPUS_DIR=./my-docs regrag ask "..."
+
+regrag info                            # show resolved backends + corpus stats
+```
+
+`regrag` is the installed entry point; `python -m regrag.cli …` is equivalent
+without installing.
+
+## Quickstart (details)
 
 ```bash
 pip install -e .            # or: pip install -r requirements.txt
 
-# (optional) re-ingest the corpus from legislation.gov.uk (responses are cached)
+# (optional) re-ingest the example corpus from legislation.gov.uk (cached)
 python scripts/ingest_legislation.py
 
 # Ask a question (offline extractive answerer, no key needed)
-python -m regrag.cli "What is the general prohibition under FSMA 2000?"
+regrag ask "What is the general prohibition under FSMA 2000?"
 
 # Interactive
-python -m regrag.cli
+regrag ask
 
 # Real Claude-generated answers
 export ANTHROPIC_API_KEY=sk-ant-...     # Windows: set ANTHROPIC_API_KEY=...
-python -m regrag.cli "Are agreements made by an unauthorised person enforceable?"
+regrag ask "Are agreements made by an unauthorised person enforceable?"
 
-# Run the eval suite
+# Run the eval suite (BYO: --gold / --traps to use your own sets)
 python -m evals.run_evals
 python -m evals.run_evals --ablate-k 1 3 5 8
 python -m evals.run_evals --write        # persist JSON + markdown under evals/runs/
@@ -165,6 +187,31 @@ OpenAI or Ollama, via `REGRAG_EMBED_BASE_URL` / `REGRAG_EMBED_MODEL`), or
 | **LLM** | Ollama / LM Studio / vLLM (OpenAI-compatible) | OpenAI-compatible, Anthropic |
 | **Embeddings** | `tfidf`, `local` (sentence-transformers), Ollama | OpenAI, Voyage |
 
+Ready-to-copy configs live in `examples/` (`local-ollama.env`, `openai.env`,
+`anthropic.env`).
+
+---
+
+## Bring your own corpus
+
+The pipeline is domain-agnostic — FSMA 2000 is just the shipped example.
+
+```bash
+# A) Point at any folder of .md / .txt (loaded directly, recursively):
+REGRAG_CORPUS_DIR=./my-docs regrag ask "..."
+
+# B) Import a messy folder (incl. PDFs) into a clean corpus first:
+pip install -e '.[pdf]'            # PDF support (pypdf)
+regrag ingest ./my-docs --out data/mine
+REGRAG_CORPUS_DIR=data/mine regrag ask "..."
+```
+
+Plain files get sensible metadata automatically (`section_id` from the path,
+`title` from the first heading). For superseded-source handling and citations
+you can add a `---` front-matter block (`section_id`, `status`, `superseded_by`,
+`source_url`) — see `data/fsma2000/README.md`. Bring your own eval sets too:
+`python -m evals.run_evals --gold my_qa.jsonl --traps my_traps.jsonl`.
+
 ---
 
 ## Architecture
@@ -181,7 +228,8 @@ question ─▶ retrieve ─▶ (chunks + scores) ─▶ generate ─▶ cited a
 | Module | Responsibility |
 |--------|----------------|
 | `regrag.sources.legislation` | Ingest FSMA 2000 from legislation.gov.uk (polite, cached, CLML parsing). |
-| `regrag.corpus`     | Parse metadata-fenced markdown into `Document`s. |
+| `regrag.sources.documents`   | Import any folder (md/txt/PDF) into the corpus format (`regrag ingest`). |
+| `regrag.corpus`     | Load fenced markdown **or** plain .md/.txt folders (recursive) into `Document`s. |
 | `regrag.ingest`     | Paragraph-aware chunking with overlap; keeps section back-pointers. |
 | `regrag.embeddings` | Pluggable embedder: `tfidf` (default, pure-numpy), `local` (sentence-transformers), `voyage`. |
 | `regrag.store`      | Hand-rolled cosine vector store with deterministic save/load. |

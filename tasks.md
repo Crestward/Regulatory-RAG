@@ -78,20 +78,24 @@ wired behind the same interface.
 
 ---
 
-## Phase 3 — BYO corpus & clone-and-run UX
+## Phase 3 — BYO corpus & clone-and-run UX ✅ (complete, 2026-11-28)
 
 **Goal:** anyone can point regrag at their own documents and run it in minutes.
 
-- [ ] Generic document ingester: a folder of `.md`/`.txt` (and PDF) → corpus format
-- [ ] `regrag ingest <dir>` and a first-run flow that builds the index
-- [ ] Single config file (`.env` / `regrag.toml`) with documented keys
-- [ ] Ship example configs: `local-ollama`, `openai-compatible`, `anthropic`
-- [ ] Friendly CLI: clear `--help`, helpful errors, `regrag --version`
-- [ ] README "clone → configure → run" in under 5 minutes; FSMA stays the example
-- [ ] Make eval sets optional/overridable so BYO-corpus users can add their own
+- [x] Tolerant corpus loader: fenced markdown **or** plain `.md`/`.txt` folders,
+  recursive, metadata derived from path/first-heading (`regrag.corpus`)
+- [x] Generic importer incl. PDF (`regrag.sources.documents`) → `regrag ingest <dir>`
+  (index builds in-memory on first query, so no separate build step needed)
+- [x] Single config file: dependency-free `.env` auto-loader (`config.load_dotenv`)
+- [x] Example configs: `examples/{local-ollama,openai,anthropic}.env`
+- [x] Friendly CLI subcommands (`ask` / `ingest` / `info`), `--version`, bare-question shorthand
+- [x] README "clone → configure → run in ~5 min"; FSMA stays the example
+- [x] Eval sets overridable: `--gold` / `--traps` + `REGRAG_EVAL_*`; traps optional
+- [x] Citation extraction generalised to any id format (non-digit BYO ids now cite)
 
-**Exit criterion:** a new user clones, sets one config, ingests their own folder,
-and asks a question — without reading the source.
+**Exit criterion:** ✅ a new user clones, copies an example `.env` (or sets
+`REGRAG_CORPUS_DIR`), ingests/points at their own folder, and asks a question —
+verified on a plain-text BYO corpus. 17 tests pass.
 
 ---
 

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -28,8 +29,10 @@ from evals.harness import (
 )
 
 EVAL_DIR = Path(__file__).resolve().parent
-GOLD = EVAL_DIR / "golden" / "qa.jsonl"
-TRAPS = EVAL_DIR / "traps" / "traps.jsonl"
+# Defaults point at the shipped FSMA example; override with --gold/--traps or
+# REGRAG_EVAL_GOLD / REGRAG_EVAL_TRAPS so BYO-corpus users bring their own sets.
+GOLD = Path(os.environ.get("REGRAG_EVAL_GOLD", EVAL_DIR / "golden" / "qa.jsonl"))
+TRAPS = Path(os.environ.get("REGRAG_EVAL_TRAPS", EVAL_DIR / "traps" / "traps.jsonl"))
 
 
 def _agg(results: list[dict], keys: list[str]) -> dict[str, metric.Stat]:
@@ -44,25 +47,28 @@ def _print_block(title: str, stats: dict[str, metric.Stat]) -> None:
         print(f"  {name:<{width}}  {stat}")
 
 
-def run(config: Config, k: int) -> dict:
+def run(config: Config, k: int, gold_path: Path = GOLD, traps_path: Path = TRAPS) -> dict:
     pipeline = load_pipeline(config)
-    gold = load_jsonl(GOLD)
-    traps = load_jsonl(TRAPS)
+    gold = load_jsonl(gold_path)
+    traps = load_jsonl(traps_path) if Path(traps_path).is_file() else []
 
     retrieval = evaluate_retrieval(pipeline, gold, k)
     answers = evaluate_answers(pipeline, gold, k)
-    trap_res = evaluate_traps(pipeline, traps, k)
+    trap_res = evaluate_traps(pipeline, traps, k) if traps else []
 
     retrieval_stats = _agg(retrieval, ["recall@k", "hit@k", "mrr"])
     answer_stats = _agg(answers, ["groundedness", "cites_gold", "keyword_recall"])
-    trap_stats = _agg(trap_res, ["trap_pass", "cites_gold", "flagged_superseded"])
+    trap_stats = _agg(trap_res, ["trap_pass", "cites_gold", "flagged_superseded"]) if trap_res else {}
 
     backend = answers[0]["backend"] if answers else "n/a"
     print(f"\n=== regrag eval @ top_k={k} | embedder={config.embedder} | "
           f"answerer={backend} ===")
     _print_block(f"Retrieval (n={len(gold)})", retrieval_stats)
     _print_block(f"Answers (n={len(gold)})", answer_stats)
-    _print_block(f"Traps (n={len(traps)})", trap_stats)
+    if trap_stats:
+        _print_block(f"Traps (n={len(traps)})", trap_stats)
+    else:
+        print("\nTraps\n-----\n  (no trap set — skipped)")
 
     def _flatten(stats: dict[str, metric.Stat]) -> dict[str, dict]:
         return {k: {"mean": s.mean, "lo": s.lo, "hi": s.hi, "n": s.n} for k, s in stats.items()}
@@ -78,10 +84,10 @@ def run(config: Config, k: int) -> dict:
     }
 
 
-def ablate(config: Config, ks: list[int]) -> None:
+def ablate(config: Config, ks: list[int], gold_path: Path = GOLD) -> None:
     print("\n### Retrieval ablation over top_k (recall@k / hit@k / MRR)")
     pipeline = load_pipeline(config)
-    gold = load_jsonl(GOLD)
+    gold = load_jsonl(gold_path)
     print(f"{'k':>3} | {'recall@k':>22} | {'hit@k':>22} | {'mrr':>22}")
     for k in ks:
         res = evaluate_retrieval(pipeline, gold, k)
@@ -127,16 +133,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--ablate-k", type=int, nargs="+", default=None,
                         help="Run a retrieval ablation over these top_k values.")
     parser.add_argument("--write", action="store_true", help="Persist the run under evals/runs/.")
+    parser.add_argument("--gold", default=str(GOLD), help="Golden Q&A jsonl (BYO corpus).")
+    parser.add_argument("--traps", default=str(TRAPS), help="Trap jsonl (optional).")
     args = parser.parse_args(argv)
 
     config = Config.from_env()
     k = args.top_k or config.top_k
+    gold_path, traps_path = Path(args.gold), Path(args.traps)
 
     if args.ablate_k:
-        ablate(config, args.ablate_k)
+        ablate(config, args.ablate_k, gold_path)
         return 0
 
-    summary = run(config, k)
+    summary = run(config, k, gold_path, traps_path)
     if args.write:
         write_run(summary)
     return 0
