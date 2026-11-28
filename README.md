@@ -389,8 +389,6 @@ corpus & clone-and-run UX ✅, expanded eval sets ✅, retrieval quality
 2. *Optional:* local serving (API + UI), CI eval-gating, hosted demo +
    observability (the portfolio "live URL" signal).
 
-Full phase breakdown in `tasks.md`; plain-language walkthroughs in `learning/`.
-
 ---
 
 ## Tests
@@ -418,17 +416,12 @@ src/regrag/        pipeline: corpus · ingest · embeddings · store · retrieve
 evals/             harness · metrics · judge · golden/ traps/ abstention/ sets · models.example.json
 scripts/           build_index · ingest_legislation · ablate_retrieval · compare_models · validate_judge
 tests/             34 offline tests (fixtures/fca_sample is the test corpus)
-learning/          plain-language + technical walkthrough, one note per phase
-docs/DESIGN.md     why it's built this way (evals-first · BYO · the trap)
 Dockerfile         containerised dashboard (core deps only; BYO model via env)
 docker-compose.yml one-command run (`docker compose up`); BYO model/corpus via env
-tasks.md           phased build plan
 ```
 
 ## License & docs
 
 - **Code:** MIT (`LICENSE`). **Example corpus** (`src/regrag/data/fsma2000/`): Open
   Government Licence v3.0 - public sector information from legislation.gov.uk, with attribution.
-- **Design rationale:** [`docs/DESIGN.md`](docs/DESIGN.md).
-- **How it was built, phase by phase:** [`learning/`](learning/).
 - **Contributing:** [`CONTRIBUTING.md`](CONTRIBUTING.md).
