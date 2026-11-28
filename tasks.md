@@ -119,19 +119,25 @@ abstention measured. 23 tests pass.
 
 ---
 
-## Phase 5 — Retrieval quality
+## Phase 5 — Retrieval quality ✅ (complete, 2026-11-28)
 
 **Goal:** push retrieval past the lexical baseline where the data warrants it,
 using the embedding backends Phase 2 made available.
 
-- [ ] Hybrid retrieval (lexical + dense fusion) behind `retrieve.py`
-- [ ] Optional reranking pass (cross-encoder or LLM-as-reranker)
-- [ ] Ablate tfidf vs dense vs hybrid (+rerank) — committed table with CIs
-- [ ] Tune chunk size/overlap against recall@k
+- [x] BM25 retriever (pure numpy) + **hybrid** retrieval via Reciprocal Rank
+  Fusion (scale-free) behind `retrieve.py`; `REGRAG_RETRIEVER=dense|bm25|hybrid`
+- [x] Optional **LLM-as-reranker** (`regrag.rerank`, over the BYO provider;
+  `REGRAG_RERANK=1`), degrades to base order on error
+- [x] Ablation script (`scripts/ablate_retrieval.py`) with dev/test + CIs
+- [x] Tuned chunk size/overlap → **500/100** (best MRR at equal recall)
+- [x] Default set to **hybrid** + 500/100 based on the ablation
 
-**Exit criterion:** a committed ablation justifies the default retrieval config;
-the winner beats tfidf on the held-out slice. (The Phase 1 ablation already shows
-the lexical gap, e.g. the "criminal penalties" miss.)
+**Result (recall@5 / MRR, all 40):** dense-tfidf 0.850/0.738 → **hybrid-tfidf
+0.875/0.806** (zero-dep) → **hybrid+MiniLM 0.925/0.817** (`REGRAG_EMBEDDER=local`).
+Test-split recall 0.895 → 0.947. `prohibition` area 0.69 → 0.77.
+
+**Exit criterion:** ✅ committed ablation justifies the default (hybrid, 500/100);
+the winner beats tfidf on the held-out test slice. 29 tests pass.
 
 ---
 

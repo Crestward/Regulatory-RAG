@@ -13,7 +13,7 @@ from regrag.config import Config
 from regrag.corpus import load_documents
 from regrag.generate import Generation, build_generator
 from regrag.ingest import chunk_documents
-from regrag.retrieve import Retrieved, Retriever
+from regrag.retrieve import Retrieved, build_retriever
 from regrag.store import VectorStore
 
 # A citation is any bracketed token that contains a digit (legal section refs
@@ -47,7 +47,7 @@ class RagPipeline:
     def __init__(self, config: Config, store: VectorStore) -> None:
         self.config = config
         self.store = store
-        self.retriever = Retriever(store, config.top_k)
+        self.retriever = build_retriever(config, store)
         self.generator = build_generator(config)
 
     def retrieve(self, question: str, top_k: int | None = None) -> list[Retrieved]:

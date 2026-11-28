@@ -54,20 +54,18 @@ class Generation:
     backend: str  # "claude" | "extractive"
 
 
-# Below this top cosine score the retrieved context is too weak to answer from,
-# so the extractive baseline abstains instead of stitching an off-topic snippet.
-ABSTAIN_SCORE = 0.10
-
-ABSTAIN_MESSAGE = (
-    "I cannot find an answer to this in the provided extracts."
-)
+ABSTAIN_MESSAGE = "I cannot find an answer to this in the provided extracts."
 
 
 class ExtractiveGenerator:
     backend = "extractive"
 
     def generate(self, question: str, retrieved: list[Retrieved]) -> Generation:
-        if not retrieved or retrieved[0].score < ABSTAIN_SCORE:
+        # The extractive baseline has no reliable, retriever-agnostic confidence
+        # signal (fused RRF scores aren't on the cosine scale), so it only abstains
+        # when retrieval returns nothing. Real out-of-scope abstention comes from
+        # the LLM path (instructed in the system prompt) — see the abstention evals.
+        if not retrieved:
             return Generation(ABSTAIN_MESSAGE, self.backend)
         current = [r for r in retrieved if r.chunk.is_current]
         shown = current or retrieved

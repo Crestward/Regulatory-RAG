@@ -47,10 +47,10 @@ would overclaim.
 ## Results (offline baseline, real corpus)
 
 Reproduce with `python -m evals.run_evals`. These are the **offline extractive
-answerer** at `top_k=5`, `tfidf` retrieval — the zero-dependency baseline that
-needs no API key. Setting `ANTHROPIC_API_KEY` swaps in Claude-generated answers,
-which lift the answer-quality metrics (the extractive baseline only surfaces
-1–2 paragraphs, so its `keyword_recall` is intentionally weak).
+answerer**, default retrieval (**hybrid**, `tfidf` dense component, zero deps),
+`top_k=5`. Setting `ANTHROPIC_API_KEY` (or any BYO model) swaps in generated
+answers, which lift the answer-quality metrics (the extractive baseline only
+surfaces 1–2 paragraphs, so its `keyword_recall` is intentionally weak).
 
 Corpus: 26 FSMA 2000 sections (25 in force + 1 superseded). Eval sets: 40 golden
 Q&A (dev/test split, 5 topic areas), 6 traps, 8 abstention cases.
@@ -59,38 +59,38 @@ Q&A (dev/test split, 5 topic areas), 6 traps, 8 abstention cases.
 
 | retrieval | mean  | 95% CI         | answers          | mean  | 95% CI         |
 |-----------|-------|----------------|------------------|-------|----------------|
-| recall@k  | 0.850 | [0.725, 0.950] | groundedness     | 1.000 | [1.000, 1.000] |
-| hit@k     | 0.850 | [0.725, 0.950] | cites_gold       | 0.800 | [0.675, 0.925] |
-| MRR       | 0.738 | [0.613, 0.850] | keyword_recall   | 0.287 | [0.171, 0.417] |
+| recall@k  | 0.875 | [0.750, 0.975] | groundedness     | 1.000 | [1.000, 1.000] |
+| hit@k     | 0.875 | [0.750, 0.975] | cites_gold       | 0.850 | [0.725, 0.950] |
+| MRR       | 0.806 | [0.688, 0.912] | keyword_recall   | 0.271 | [0.163, 0.388] |
 |           |       |                | false_abstention | 0.000 | [0.000, 0.000] |
 
 **Traps** (n=6): `trap_pass` 0.667 [0.333, 1.000] · **Abstention** (n=8):
-`abstained` 0.000 — the lexical baseline *can't* reliably abstain (off-topic
-cosine scores overlap real ones); the LLM path abstains by instruction.
+`abstained` 0.000 — the extractive baseline has no retriever-agnostic confidence
+signal, so it doesn't abstain; the LLM path abstains by instruction.
 
-**Retrieval recall@5 by area** — shows *where* retrieval struggles:
+**Retrieval recall@5 by area** (test split recall 0.947):
 
 | area | recall@5 | area | recall@5 |
 |------|----------|------|----------|
 | regulator | 1.000 | promotion | 0.800 |
 | objectives | 1.000 | enforceability | 0.750 |
-| prohibition | 0.692 | | |
+| prohibition | 0.769 | | |
 
-**Ablation** over `top_k` (dev 0.81 / test 0.90 at k=5):
+**Retrieval ablation** (`python scripts/ablate_retrieval.py`; recall@5 / MRR, all 40):
 
-| top_k | recall@k            | MRR                 |
-|-------|---------------------|---------------------|
-| 1     | 0.650 [0.500,0.800] | 0.650 [0.500,0.800] |
-| 3     | 0.800 [0.675,0.925] | 0.725 [0.600,0.838] |
-| 5     | 0.850 [0.725,0.950] | 0.738 [0.613,0.850] |
-| 8     | 0.975 [0.925,1.000] | 0.760 [0.649,0.860] |
+| retriever | zero-dep (`tfidf`) | with dense model (`local`, MiniLM) |
+|-----------|--------------------|------------------------------------|
+| dense     | 0.850 / 0.738      | 0.900 / 0.729 |
+| bm25      | 0.875 / 0.731      | 0.875 / 0.773 |
+| **hybrid (default)** | **0.875 / 0.806** | **0.925 / 0.817** |
 
-> These numbers are **honestly imperfect** — that's the point; they
-> *discriminate*. `prohibition` is the weakest area (lexical gaps, e.g. "criminal
-> penalties" vs the offence section's "imprisonment/fine"); recall climbs from
-> 0.65 at k=1 to 0.98 at k=8; and the extractive baseline can't abstain or beat
-> the precision traps. Exactly the retrieval/generation gaps Phases 5–6 target
-> (dense/hybrid retrieval, and running a real LLM).
+> Honest, discriminating numbers. **Hybrid (RRF of dense + BM25) wins**, and a real
+> dense model (`REGRAG_EMBEDDER=local`) bridges the lexical gaps that sink pure
+> TF-IDF — lifting recall to 0.925. Chunk tuning (500/100) added the MRR gain
+> (0.738 → 0.806). `prohibition` remains the weakest area, and the extractive
+> baseline still can't beat the precision traps — gaps Phase 6 targets (a real LLM
+> + reranking + an LLM judge). An optional LLM reranker is wired in
+> (`REGRAG_RERANK=1`).
 
 ---
 
@@ -234,7 +234,8 @@ question ─▶ retrieve ─▶ (chunks + scores) ─▶ generate ─▶ cited a
 | `regrag.ingest`     | Paragraph-aware chunking with overlap; keeps section back-pointers. |
 | `regrag.embeddings` | Pluggable embedder: `tfidf` (default, pure-numpy), `local` (sentence-transformers), `voyage`. |
 | `regrag.store`      | Hand-rolled cosine vector store with deterministic save/load. |
-| `regrag.retrieve`   | Typed retrieval results (rerank/hybrid slot in here). |
+| `regrag.retrieve`   | Retrievers: dense (cosine), BM25, hybrid (RRF), rerank wrapper. |
+| `regrag.rerank`     | Optional LLM-as-reranker over the BYO provider. |
 | `regrag.llm`        | BYO LLM providers: OpenAI-compatible HTTP + native Anthropic SDK. |
 | `regrag.generate`   | Shared grounded prompt over any provider; offline extractive fallback. |
 | `regrag.pipeline`   | End-to-end wiring + corpus-agnostic citation extraction (`load_pipeline()`). |

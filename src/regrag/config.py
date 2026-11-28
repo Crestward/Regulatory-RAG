@@ -69,14 +69,18 @@ class Config:
     corpus_dir: Path = ROOT / "data" / "fsma2000"
     index_dir: Path = ROOT / "index"
 
-    # Chunking.
-    chunk_size: int = 900          # target characters per chunk
-    chunk_overlap: int = 150       # characters of overlap between chunks
+    # Chunking. 500/100 won the Phase 5 ablation (best MRR at equal recall);
+    # see scripts/ablate_retrieval.py.
+    chunk_size: int = 500          # target characters per chunk
+    chunk_overlap: int = 100       # characters of overlap between chunks
 
-    # Retrieval (embeddings backend).
-    embedder: str = "tfidf"        # tfidf | local | voyage | openai
+    # Retrieval.
+    embedder: str = "tfidf"        # dense backend: tfidf | local | voyage | openai
     embed_base_url: str = ""       # OpenAI-compatible embeddings endpoint (…/v1)
     embed_model: str = ""          # embeddings model name (for openai backend)
+    retriever: str = "hybrid"      # dense | bm25 | hybrid
+    rerank: bool = False           # reorder candidates with an LLM reranker
+    rerank_fetch_k: int = 20       # candidates to fetch before reranking
     top_k: int = 5
 
     # Generation (LLM provider). provider: auto | anthropic | openai | extractive.
@@ -101,6 +105,9 @@ class Config:
             embedder=os.environ.get("REGRAG_EMBEDDER", cls.embedder),
             embed_base_url=os.environ.get("REGRAG_EMBED_BASE_URL", cls.embed_base_url),
             embed_model=os.environ.get("REGRAG_EMBED_MODEL", cls.embed_model),
+            retriever=os.environ.get("REGRAG_RETRIEVER", cls.retriever),
+            rerank=os.environ.get("REGRAG_RERANK", "").lower() in {"1", "true", "yes"},
+            rerank_fetch_k=_env_int("REGRAG_RERANK_FETCH_K", cls.rerank_fetch_k),
             top_k=_env_int("REGRAG_TOP_K", cls.top_k),
             llm_provider=os.environ.get("REGRAG_LLM_PROVIDER", cls.llm_provider),
             llm_base_url=os.environ.get("REGRAG_LLM_BASE_URL", cls.llm_base_url),

@@ -30,4 +30,5 @@ Across these notes the project is a **law firm's research desk**:
 - [Phase 2 — Bring-your-own-model provider layer](phase-2-byo-model.md) ✅
 - [Phase 3 — Bring-your-own corpus & clone-and-run UX](phase-3-byo-corpus.md) ✅
 - [Phase 4 — Expanding & hardening the eval sets](phase-4-evals.md) ✅
+- [Phase 5 — Retrieval quality (BM25, hybrid, rerank)](phase-5-retrieval.md) ✅
 - _(a note is added here as each phase in `tasks.md` is completed)_

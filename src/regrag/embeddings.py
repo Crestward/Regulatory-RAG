@@ -110,7 +110,10 @@ class SentenceTransformerEmbedder:
                 "pip install 'regrag[local-embeddings]'"
             ) from exc
         self._model = SentenceTransformer(model_name)
-        self.dim = self._model.get_sentence_embedding_dimension()
+        # API renamed across versions; prefer the new name, fall back to the old.
+        get_dim = getattr(self._model, "get_embedding_dimension", None) or \
+            self._model.get_sentence_embedding_dimension
+        self.dim = get_dim()
 
     def fit(self, corpus: list[str]) -> None:
         # Pretrained; nothing to learn.
